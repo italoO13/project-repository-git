@@ -25,6 +25,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import android.widget.Toast
+import com.italo.legendatradutor.core.AiPrompts
 import com.italo.legendatradutor.core.AppMatcher
 import com.italo.legendatradutor.core.HelpLevel
 import com.italo.legendatradutor.core.IntRect
@@ -32,6 +33,7 @@ import com.italo.legendatradutor.core.OverlayMath
 import com.italo.legendatradutor.core.PanelState
 import com.italo.legendatradutor.core.PauseDetector
 import com.italo.legendatradutor.core.SubtitleHistory
+import com.italo.legendatradutor.core.WordDiff
 import com.italo.legendatradutor.core.WordInsights
 
 /**
@@ -70,7 +72,9 @@ class OverlayService : Service(), PanelView.Actions {
     private lateinit var vocab: VocabStore
     private lateinit var translator: TranslatorHelper
     private lateinit var ocr: OcrEngine
-    private lateinit var ai: AiExplainer
+    private val llm: LlmClient get() = Llm.get(this)
+    private lateinit var listener: Listener
+    private lateinit var sessionStore: SessionStore
     private lateinit var speaker: Speaker
     private var capture: ScreenCapture? = null
     private var watcher: MediaWatcher? = null
@@ -114,7 +118,8 @@ class OverlayService : Service(), PanelView.Actions {
         vocab = VocabStore(this)
         translator = TranslatorHelper()
         ocr = OcrEngine()
-        ai = AiExplainer(this)
+        listener = Listener(this)
+        sessionStore = SessionStore(this)
         speaker = Speaker(this)
         createChannel()
     }
@@ -169,7 +174,8 @@ class OverlayService : Service(), PanelView.Actions {
         listOf(bubble, panel, dual, badge).forEach { v -> v?.let { safeRemove(it) } }
         bubble = null; panel = null; dual = null; badge = null
         capture?.stop(); capture = null
-        ocr.close(); translator.close(); ai.close(); speaker.shutdown()
+        ocr.close(); translator.close(); listener.stop(); speaker.shutdown()
+        Llm.release()
         super.onDestroy()
     }
 
@@ -322,7 +328,7 @@ class OverlayService : Service(), PanelView.Actions {
             val result = OcrEngine.subtitle(reading, zone, own)
             lastScreenBlocks = OcrEngine.screenBlocks(reading, own)
             val readNow = result.sentence.isNotEmpty()
-            if (readNow && history.add(result.sentence)) prefs.addStats(sentences = 1)
+            if (readNow && history.add(result.sentence)) { prefs.addStats(sentences = 1); sessionStore.add(result.sentence) }
             Diagnostics.save(this, bmp, zone, reading.lines, result.selected, result.sentence)
             showPanel(readNow, null)
         }
@@ -352,7 +358,8 @@ class OverlayService : Service(), PanelView.Actions {
     }
 
     fun closePanel(resume: Boolean) {
-        ai.cancel()
+        llm.cancel()
+        listener.stop()
         speaker.stop()
         panel?.let { safeRemove(it) }
         panel = null
@@ -413,22 +420,61 @@ class OverlayService : Service(), PanelView.Actions {
     override fun onPickBlock(index: Int) { panelState.pickBlock(index); rerender() }
     override fun onBackToSubtitles() { panelState.backToSubtitles(); rerender() }
 
+    /** Roda um pedido na IA e mostra a resposta no painel enquanto ela escreve. */
+    private fun runAi(icon: String, prompt: String, finalize: ((String) -> String)? = null) {
+        val p = panel ?: return
+        p.setAi("$icon …", append = false)
+        var started = false
+        llm.generate(
+            prompt,
+            onStatus = { st -> if (!started) panel?.setAi("$icon $st", append = false) },
+            onChunk = { chunk ->
+                val cur = panel ?: return@generate
+                if (!started) { started = true; cur.setAi("$icon ", append = false) }
+                cur.setAi(chunk, append = true)
+            },
+            onDone = { full, error ->
+                val cur = panel ?: return@generate
+                when {
+                    error != null -> cur.setAi("$icon $error", append = false)
+                    finalize != null -> cur.setAi("$icon " + finalize(full), append = false)
+                    !started -> cur.setAi("$icon " + full.trim(), append = false)
+                }
+            },
+        )
+    }
+
     override fun onExplain() {
         val sentence = panelState.current() ?: return
+        runAi("💡", AiPrompts.explain(sentence, panelState.selectedWord))
+    }
+
+    override fun onSimplify() {
+        val sentence = panelState.current() ?: return
+        runAi("🟢", AiPrompts.simplify(sentence)) { AiPrompts.oneSentence(it) }
+    }
+
+    override fun onGrammar() {
+        val sentence = panelState.current() ?: return
+        runAi("📘", AiPrompts.grammar(sentence))
+    }
+
+    override fun onShadow() {
         val p = panel ?: return
-        p.setAi("💡 ", append = false)
-        ai.explain(
-            sentence, panelState.selectedWord,
-            onStatus = { panel?.setAi("💡 $it", append = false) },
-            onChunk = { chunk ->
-                val current = panel ?: return@explain
-                if (current.shownAi.startsWith("💡 Carregando") || current.shownAi.startsWith("💡 Pensando") || current.shownAi.startsWith("💡 GPU")) {
-                    current.setAi("💡 ", append = false)
-                }
-                current.setAi(chunk, append = true)
+        if (panelState.current() == null) return
+        p.setShadow(null, "🎤 Fale a frase em inglês…")
+        listener.listen(
+            onPartial = { partial -> panel?.setShadow(null, "🎤 $partial") },
+            onResult = { text, error ->
+                if (error != null) panel?.setShadow(null, "🎤 $error") else onShadowTranscript(text)
             },
-            onDone = { error -> if (error != null) panel?.setAi("💡 $error", append = false) },
         )
+    }
+
+    /** Compara o que você falou com a frase (também usado pelos testes). */
+    fun onShadowTranscript(spoken: String) {
+        val sentence = panelState.current() ?: return
+        panel?.setShadow(WordDiff.compare(sentence, spoken), null)
     }
 
     override fun onSpeak() { panelState.current()?.let { speaker.speakSlow(it) } }
@@ -515,6 +561,7 @@ class OverlayService : Service(), PanelView.Actions {
             val isNew = history.add(sentence)
             if (isNew) {
                 prefs.addStats(sentences = 1)
+                sessionStore.add(sentence)
                 // Tradução pronta antes do toque.
                 translator.translate(sentence) { t ->
                     if (tired && t != null && history.latest() == sentence && !panelOpen) {

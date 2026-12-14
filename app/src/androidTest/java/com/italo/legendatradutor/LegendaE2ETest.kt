@@ -56,6 +56,7 @@ class LegendaE2ETest {
             shell("appops set $pkg PROJECT_MEDIA allow")
             shell("appops set $pkg GET_USAGE_STATS allow")
             shell("pm grant $pkg android.permission.POST_NOTIFICATIONS")
+            shell("pm grant $pkg android.permission.RECORD_AUDIO")
             shell("cmd notification allow_listener $pkg/$pkg.MediaListenerService")
             shell("settings put global window_animation_scale 0")
             shell("settings put global transition_animation_scale 0")
@@ -238,6 +239,7 @@ class LegendaE2ETest {
         onMain { service.onBackToSubtitles() }
 
         // ---- IA sem modelo baixado: deve avisar, sem travar.
+        Llm.testOverride = null
         onMain { service.onExplain() }
         waitUntil("aviso da IA", 15_000) { service.panel?.shownAi?.contains("Baixe o modelo") == true }
 

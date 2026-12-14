@@ -12,6 +12,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.italo.legendatradutor.core.AiPrompts
 import com.italo.legendatradutor.core.ReviewScheduler
 import com.italo.legendatradutor.core.VocabEntry
 
@@ -62,14 +63,47 @@ class VocabActivity : Activity() {
 /** Flashcards dentro do app (o mesmo da notificação, com mais calma). */
 class ReviewActivity : Activity() {
 
+    companion object {
+        @Volatile var instance: ReviewActivity? = null
+            private set
+    }
+
     private var queue: MutableList<VocabEntry> = mutableListOf()
     private var showingBack = false
     private var knewCount = 0
+    /** Exemplo novo criado pela IA para a palavra atual (inglês, português). Público para os testes. */
+    var newExample: Pair<String, String>? = null
+        private set
+    private var exampleStatus = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         queue = ReviewScheduler.pick(VocabStore(this).all(), System.currentTimeMillis(), n = 20).toMutableList()
+        instance = this
         render()
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        Llm.get(this).cancel()
+        if (OverlayService.instance == null) Llm.release()
+        super.onDestroy()
+    }
+
+    fun showBack() { showingBack = true; render() }
+
+    /** Pede à IA uma frase nova com a palavra, para não decorar só a frase do vídeo. */
+    fun requestExample() {
+        val e = queue.firstOrNull() ?: return
+        exampleStatus = "✨ …"; newExample = null; render()
+        Llm.get(this).generate(AiPrompts.example(e.word, e.meaning),
+            onStatus = { exampleStatus = "✨ $it"; render() },
+            onChunk = { },
+            onDone = { full, error ->
+                if (error != null) exampleStatus = "✨ $error"
+                else { newExample = AiPrompts.parseExample(full); exampleStatus = "" }
+                render()
+            })
     }
 
     private fun render(): Unit = page { col ->
@@ -91,6 +125,12 @@ class ReviewActivity : Activity() {
             if (showingBack) {
                 addView(label(e.meaning, 22f, Color.parseColor("#8EE3C8")).apply { gravity = Gravity.CENTER; setPadding(0, dp(16), 0, 0) })
                 addView(label(e.sentenceTranslation, 14f, Color.parseColor("#9FB3C8")).apply { gravity = Gravity.CENTER })
+                newExample?.let { (en, pt) ->
+                    addView(label("✨ $en", 16f, Color.parseColor("#E9D8FD")).apply { gravity = Gravity.CENTER; setPadding(0, dp(14), 0, 0) })
+                    addView(label(pt, 13f, Color.parseColor("#9FB3C8")).apply { gravity = Gravity.CENTER })
+                }
+                if (exampleStatus.isNotEmpty()) addView(label(exampleStatus, 14f, Color.parseColor("#E9D8FD")).apply { gravity = Gravity.CENTER })
+                addView(smallButton("✨ Novo exemplo (IA)") { requestExample() }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
             }
         }
         col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -110,6 +150,7 @@ class ReviewActivity : Activity() {
         if (knew) knewCount++
         queue.removeAt(0)
         showingBack = false
+        newExample = null; exampleStatus = ""
         render()
     }
 }

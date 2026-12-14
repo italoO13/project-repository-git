@@ -6,6 +6,7 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.italo.legendatradutor.core.AiPrompts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,12 +18,41 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** O que o app precisa de uma IA. A real roda no celular; nos testes entra uma falsa. */
+interface LlmClient {
+    fun isReady(): Boolean
+    /** Todos os callbacks na thread principal. [onDone] recebe a resposta inteira ou um erro. */
+    fun generate(
+        prompt: String,
+        onStatus: (String) -> Unit,
+        onChunk: (String) -> Unit,
+        onDone: (full: String, error: String?) -> Unit,
+    )
+    fun cancel()
+    fun close()
+}
+
+/** Ponto único de acesso à IA (uma só cópia do modelo na memória). */
+object Llm {
+    /** Os testes trocam a IA por uma falsa aqui. */
+    @Volatile var testOverride: LlmClient? = null
+    @Volatile private var shared: AiExplainer? = null
+
+    fun get(context: Context): LlmClient = testOverride ?: synchronized(this) {
+        shared ?: AiExplainer(context.applicationContext).also { shared = it }
+    }
+
+    /** Libera a memória do modelo (chamado quando ninguém mais está usando). */
+    fun release() = synchronized(this) { shared?.close(); shared = null }
+
+    const val NOT_READY = "Baixe o modelo de IA na tela inicial do app primeiro."
+}
+
 /**
- * Explicação com IA rodando no próprio celular (Gemma 4 E2B, ~2,6 GB, sem internet e sem API paga).
- * O modelo é carregado na primeira pergunta (pode levar uns 10 a 20 segundos) e fica na memória
- * enquanto o botão flutuante estiver ligado.
+ * IA rodando no próprio celular (Gemma 4 E2B, ~2,6 GB, sem internet e sem API paga).
+ * O modelo carrega no primeiro pedido (uns 10 a 20 segundos) e fica na memória.
  */
-class AiExplainer(private val context: Context) {
+class AiExplainer(private val context: Context) : LlmClient {
 
     companion object {
         const val MODEL_URL =
@@ -33,9 +63,6 @@ class AiExplainer(private val context: Context) {
 
         /** Considera pronto só se o arquivo tiver tamanho plausível (download completo). */
         fun isModelReady(context: Context): Boolean = modelFile(context).let { it.exists() && it.length() > 1_000_000_000L }
-
-        private const val SYSTEM = "Você é um professor de inglês paciente para um brasileiro iniciante. " +
-            "Responda sempre em português do Brasil, de forma curta e simples, sem enrolação."
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -43,42 +70,37 @@ class AiExplainer(private val context: Context) {
     private var engine: Engine? = null
     private var job: Job? = null
 
-    fun explain(
-        sentence: String,
-        focusWord: String?,
+    override fun isReady() = isModelReady(context)
+
+    override fun generate(
+        prompt: String,
         onStatus: (String) -> Unit,
         onChunk: (String) -> Unit,
-        onDone: (error: String?) -> Unit,
+        onDone: (full: String, error: String?) -> Unit,
     ) {
         job?.cancel()
         job = scope.launch {
+            val full = StringBuilder()
             try {
-                if (!isModelReady(context)) {
-                    post { onDone("Baixe o modelo de IA na tela inicial do app primeiro.") }
-                    return@launch
-                }
+                if (!isModelReady(context)) { post { onDone("", Llm.NOT_READY) }; return@launch }
                 val e = mutex.withLock { engine ?: load { msg -> post { onStatus(msg) } }.also { engine = it } }
                 post { onStatus("Pensando…") }
-                val prompt = buildString {
-                    append("Frase de um vídeo em inglês: \"").append(sentence).append("\"\n")
-                    if (!focusWord.isNullOrBlank()) append("Palavra que eu não entendi: \"").append(focusWord).append("\"\n")
-                    append("Explique em até 5 linhas: 1) o sentido da frase no contexto; ")
-                    append("2) se houver gíria, phrasal verb ou expressão, o que significa e um exemplo curto; ")
-                    if (!focusWord.isNullOrBlank()) append("3) o significado da palavra nesse contexto.")
-                }
                 var error: String? = null
-                e.createConversation(ConversationConfig(systemInstruction = Contents.of(SYSTEM))).use { conversation ->
+                e.createConversation(ConversationConfig(systemInstruction = Contents.of(AiPrompts.SYSTEM))).use { conversation ->
                     conversation.sendMessageAsync(prompt)
                         .catch { err -> error = "Erro na IA: ${err.message}" }
                         .collect { piece ->
                             val text = piece.toString()
+                            full.append(text)
                             post { onChunk(text) }
                         }
                 }
                 val finalError = error
-                post { onDone(finalError) }
+                post { onDone(full.toString(), finalError) }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
             } catch (t: Throwable) {
-                post { onDone("Erro na IA: ${t.message ?: t.javaClass.simpleName}") }
+                post { onDone(full.toString(), "Erro na IA: ${t.message ?: t.javaClass.simpleName}") }
             }
         }
     }
@@ -94,9 +116,9 @@ class AiExplainer(private val context: Context) {
         }
     }
 
-    fun cancel() { job?.cancel() }
+    override fun cancel() { job?.cancel() }
 
-    fun close() {
+    override fun close() {
         job?.cancel()
         scope.launch { mutex.withLock { engine?.close(); engine = null } }
     }

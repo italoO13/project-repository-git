@@ -18,6 +18,7 @@ object DemoScript {
         "It's not a big deal, don't worry about it.",
         "He was struggling, but he never complained.",
         "Could you speak a little slower, please?",
+        "Actually, I was just pretending to be calm.",
     )
 
     const val LINE_MS = 3500L

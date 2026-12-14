@@ -19,7 +19,10 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.italo.legendatradutor.core.FalseCognates
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.ShadowResult
+import com.italo.legendatradutor.core.WordDiff
 import com.italo.legendatradutor.core.PanelMode
 import com.italo.legendatradutor.core.PanelState
 import com.italo.legendatradutor.core.Tokenizer
@@ -44,6 +47,9 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         fun onPickBlock(index: Int)
         fun onBackToSubtitles()
         fun onExplain()
+        fun onSimplify()
+        fun onGrammar()
+        fun onShadow()
         fun onSpeak()
         fun onRewind()
         fun onContinue()
@@ -65,12 +71,17 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     private val wordView = context.label("", 15f, Color.parseColor("#8EE3C8"))
     private val saveButton = context.smallButton("★ Salvar") { actions.onSaveWord() }
     private val aiView = context.label("", 14f, Color.parseColor("#E9D8FD"))
+    private val falseFriendsView = context.label("", 14f, Color.parseColor("#FFB86B"))
+    private val shadowView = context.label("", 16f, Color.WHITE)
     private val blocksBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
     private val olderButton = context.smallButton("‹ Anterior") { actions.onOlder() }
     private val newerButton = context.smallButton("Próxima ›") { actions.onNewer() }
     private val speakButton = context.smallButton("🔊 Lento") { actions.onSpeak() }
     private val explainButton = context.smallButton("💡 Explicar (IA)") { actions.onExplain() }
+    private val simplifyButton = context.smallButton("🟢 Inglês simples") { actions.onSimplify() }
+    private val grammarButton = context.smallButton("📘 Gramática") { actions.onGrammar() }
+    private val shadowButton = context.smallButton("🎤 Repetir") { actions.onShadow() }
     private val screenButton = context.smallButton("📄 Texto da tela") { actions.onScreenText() }
     private val backButton = context.smallButton("‹ Voltar à legenda") { actions.onBackToSubtitles() }
     private val levelButton = context.smallButton("") { actions.onCycleLevel() }
@@ -93,6 +104,10 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         private set
     var shownAi: String = ""
         private set
+    var shownFalseFriends: List<String> = emptyList()
+        private set
+    var shownShadow: String = ""
+        private set
     init {
         isFillViewport = false
         background = roundedBackground(Color.parseColor("#F2101828"), context.dp(18).toFloat())
@@ -108,17 +123,19 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         top.addView(levelButton)
         gap(top, 0)
         gap(sentenceView, 8)
+        gap(falseFriendsView, 4)
         gap(hintsView)
         column.addView(revealButton, LinearLayout.LayoutParams(-2, -2).apply { topMargin = context.dp(6) })
         gap(translationView)
         wordRow.addView(wordView, LinearLayout.LayoutParams(0, -2, 1f))
         wordRow.addView(saveButton)
         gap(wordRow, 8)
+        gap(shadowView, 8)
         gap(aiView, 8)
         gap(blocksBox, 4)
 
         val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(olderButton, newerButton, speakButton, explainButton, screenButton, backButton).forEach {
+        listOf(olderButton, newerButton, simplifyButton, shadowButton, speakButton, explainButton, grammarButton, screenButton, backButton).forEach {
             row1.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         }
         gap(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(row1) }, 10)
@@ -162,13 +179,25 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             shownSentence = null; shownTranslation = null; shownHints = ""
             sentenceView.text = if (screenMode) "" else "Toque em ‹ Anterior para ver frases antigas, ou em 📄 Texto da tela."
             sentenceView.visibility = if (screenMode) View.GONE else View.VISIBLE
-            listOf(hintsView, revealButton, translationView, wordRow, aiView).forEach { it.visibility = View.GONE }
+            listOf(hintsView, revealButton, translationView, wordRow, aiView, falseFriendsView, shadowView).forEach { it.visibility = View.GONE }
+            listOf(simplifyButton, shadowButton, speakButton, explainButton, grammarButton).forEach { it.isEnabled = false; it.alpha = 0.4f }
             return
         }
         sentenceView.visibility = View.VISIBLE
+        listOf(simplifyButton, shadowButton, speakButton, explainButton, grammarButton).forEach { it.isEnabled = true; it.alpha = 1f }
         val sentenceChanged = sentence != shownSentence
         shownSentence = sentence
-        if (sentenceChanged) { shownTranslation = null; shownHints = ""; shownAi = ""; aiView.text = "" }
+        if (sentenceChanged) {
+            shownTranslation = null; shownHints = ""; shownAi = ""; aiView.text = ""
+            shownShadow = ""; shadowView.text = ""
+        }
+        shadowView.visibility = if (shownShadow.isEmpty()) View.GONE else View.VISIBLE
+
+        // Falsos amigos (lista fixa, sem IA)
+        val friends = FalseCognates.find(sentence)
+        shownFalseFriends = friends.map { it.word }
+        falseFriendsView.text = friends.joinToString("\n") { FalseCognates.describe(it) }
+        falseFriendsView.visibility = if (friends.isEmpty()) View.GONE else View.VISIBLE
 
         val saved = actions.savedWords()
         val hard = if (state.showFullTranslation) emptyList() else WordInsights.hardWords(sentence, actions.commonWords())
@@ -279,6 +308,28 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         shownAi = if (append) shownAi + text else text
         aiView.text = shownAi
         aiView.visibility = if (shownAi.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** Resultado do "🎤 Repetir": palavras certas em verde, erradas em vermelho. */
+    fun setShadow(result: ShadowResult?, status: String?) {
+        if (result == null) {
+            shownShadow = status ?: ""
+            shadowView.text = shownShadow
+        } else {
+            val words = result.words.joinToString(" ") { it.word }
+            val feedback = WordDiff.feedback(result)
+            val sp = SpannableString(words + "\n" + feedback)
+            var pos = 0
+            for (w in result.words) {
+                val color = Color.parseColor(if (w.ok) "#7EE2A8" else "#FF7B7B")
+                sp.setSpan(ForegroundColorSpan(color), pos, pos + w.word.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (!w.ok) sp.setSpan(UnderlineSpan(), pos, pos + w.word.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                pos += w.word.length + 1
+            }
+            shownShadow = "🎤 " + feedback
+            shadowView.text = sp
+        }
+        shadowView.visibility = if (shownShadow.isEmpty()) View.GONE else View.VISIBLE
     }
 
     fun buttonsForTest(): Map<String, Button> = mapOf(

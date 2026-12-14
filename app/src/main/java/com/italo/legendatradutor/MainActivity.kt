@@ -95,6 +95,9 @@ class MainActivity : Activity() {
         permissionRow("Controlar o player", "Para voltar 5s e para “pausou, traduziu”. Ative “Legenda Tradutor” em Acesso a notificações.",
             { MediaControl.hasSessionAccess(this) },
             { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
+        permissionRow("Microfone", "Para o 🎤 Repetir (treinar pronúncia) e responder falando na prática.",
+            { checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
+            { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) })
         permissionRow("Saber qual app está aberto", "Para o botão aparecer só nos apps de vídeo e leitura. Ative em Acesso ao uso.",
             { ForegroundApp.hasAccess(this) },
             { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) })
@@ -115,6 +118,7 @@ class MainActivity : Activity() {
         row.addView(smallButton("Revisar agora") { startActivity(Intent(this, ReviewActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         row.addView(smallButton("Vocabulário") { startActivity(Intent(this, VocabActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
         column.addView(row, lp(top = 8))
+        column.addView(smallButton("🧠 Praticar com a IA (resumo, perguntas, diário)") { startActivity(Intent(this, PracticeActivity::class.java)) }, lp(top = 8))
         refreshers += {
             val w = prefs.week()
             val vocab = VocabStore(this).all()
