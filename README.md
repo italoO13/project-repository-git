@@ -25,6 +25,13 @@ App Android para assistir conteúdo em inglês e traduzir a legenda na hora em q
 - **Spotify**: abra a letra e toque em EN — o painel mostra os versos para você tocar no que não entendeu.
 - **Selecionar texto → “Traduzir com Legenda”** em qualquer app.
 - **Widget “Palavra do momento”**, **revisão em áudio** (3 min no fone) e **sequência diária** de 5 minutos.
+- **Cartão rápido** fora do vídeo (em pé: abaixo do vídeo; deitado: no alto) e **painel completo** (“⤢ Mais”) abaixo do vídeo ou na lateral.
+- **Níveis de ajuda**: Dica · **Dica ao vivo** (só expressões e palavras difíceis *para você*, enquanto o vídeo toca) · Frase · Cansado (legenda dupla arrastável).
+- **O app aprende o que você sabe**: palavras que passam muitas vezes sem você precisar deixam de ser dica; toque longo na dica = “já sei”.
+- **Expressões e phrasal verbs** (lista offline): “call it a day = encerrar por hoje”, “figure out = descobrir”…
+- **⟲ Frase**: volta ao começo da frase (versão completa). **Segurar volume −** abre a tradução (versão completa).
+- **❓ Perguntar à IA**: perguntas prontas com a palavra tocada, ou escreva/fale a sua.
+- **Vocabulário por vídeo/série** e aviso para revisar as palavras do episódio que acabou.
 
 Limite: na Netflix/Prime/Disney+ a captura de tela é bloqueada (DRM); o app tenta pela acessibilidade, que depende de como cada app desenha a legenda.
 
