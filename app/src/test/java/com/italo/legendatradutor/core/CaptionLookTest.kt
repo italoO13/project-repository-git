@@ -48,6 +48,7 @@ class CaptionLookTest {
         assertTrue(SubtitleSelector.looksLikeUi("CC"))
         assertTrue(SubtitleSelector.looksLikeUi("HD"))
         assertTrue(!SubtitleSelector.looksLikeUi("Yeah."))
+        assertTrue(SubtitleSelector.looksLikeUi("The year of experiments  ›"))
         val lines = listOf(OcrLine("CC", 1000, 800, 1100, 850))
         assertTrue(SubtitleSelector.select(lines, 2400, 1080, SubtitleZone.DEFAULT_LANDSCAPE).isEmpty())
     }

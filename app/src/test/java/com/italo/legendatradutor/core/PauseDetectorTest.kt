@@ -46,7 +46,7 @@ class AudioActivityTrackerTest {
     @Test
     fun `som parou e continuou parado - pausou`() {
         val t = AudioActivityTracker(stableMs = 400)
-        org.junit.Assert.assertNull(t.update(true, 0))
+        org.junit.Assert.assertEquals(AudioActivityTracker.Event.STARTED, t.update(true, 0)) // já começa tocando
         org.junit.Assert.assertNull(t.update(false, 100))
         org.junit.Assert.assertNull(t.update(false, 300))
         org.junit.Assert.assertEquals(AudioActivityTracker.Event.PAUSED, t.update(false, 600))

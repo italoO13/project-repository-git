@@ -44,6 +44,8 @@ object SubtitleSelector {
         if (letters.findAll(t).count() < 2) return true
         val words = t.split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.size == 1 && t.lowercase().trim('.', '!', '?') in uiBadges) return true
+        // Pílula de capítulo/menu do player ("The year of experiments ›").
+        if (t.endsWith("›") || t.endsWith("»") || t.startsWith("‹")) return true
         return false
     }
 

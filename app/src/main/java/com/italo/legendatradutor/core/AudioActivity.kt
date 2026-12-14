@@ -15,7 +15,8 @@ class AudioActivityTracker(private val stableMs: Long = 450) {
 
     /** Informe o estado atual (tocando ou não). Devolve um evento quando a mudança se confirma. */
     fun update(active: Boolean, now: Long): Event? {
-        if (confirmed == null) { confirmed = active; return null }
+        // Primeira leitura: se já está tocando, avisa (senão uma pausa logo em seguida não seria percebida).
+        if (confirmed == null) { confirmed = active; return if (active) Event.STARTED else null }
         if (active == confirmed) { pending = null; return null }
         if (pending != active) { pending = active; pendingSince = now; return null }
         if (now - pendingSince < stableMs) return null

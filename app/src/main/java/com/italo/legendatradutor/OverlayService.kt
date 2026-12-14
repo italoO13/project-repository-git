@@ -825,9 +825,11 @@ class OverlayService : Service(), PanelView.Actions {
                 if (tired && ++emptyDualTicks >= 2) hideDual()
                 return@read
             }
+            if (tired) android.util.Log.v("Legenda", "memória: '$sentence'")
             emptyDualTicks = 0
             lastMemoryAt = SystemClock.elapsedRealtime()
             val isNew = history.add(sentence)
+            if (isNew) android.util.Log.i("Legenda", "memória: nova frase='$sentence' nível=${prefs.helpLevel}")
             // Frase nova: tira a tradução antiga da tela na hora (a nova aparece quando ficar pronta).
             if (isNew && tired) hideDual()
             if (isNew) {
@@ -966,6 +968,11 @@ class OverlayService : Service(), PanelView.Actions {
         dual?.let { dualParams.x = 0; dualParams.y = dualAutoY; safeUpdate(it, dualParams) }
         toast("Legenda dupla de volta à posição automática")
     }
+
+    /** Estado interno resumido (os testes imprimem quando algo falha). */
+    fun debugState(): String = "panelOpen=$panelOpen opening=$opening memoryInFlight=$memoryInFlight bubble=$bubbleShownByApp " +
+        "nível=${prefs.helpLevel} tocando=${MediaControl.isPlaying(this)} dual='${dual?.text}' dualVisível=${dual?.visibility == View.VISIBLE} " +
+        "watcher=$watcherActive memória=${history.recent().take(3)} últimaLeitura=${SystemClock.elapsedRealtime() - lastMemoryAt}ms"
 
     /** Texto mostrado na legenda dupla (para testes). */
     fun dualText(): String? = dual?.takeIf { it.visibility == View.VISIBLE }?.text?.toString()

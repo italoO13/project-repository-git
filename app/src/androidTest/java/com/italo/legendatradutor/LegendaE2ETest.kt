@@ -351,9 +351,14 @@ class LegendaE2ETest {
         }
         onMain { helper.close() }
         onMain { demo.speed = 0.15f } // cada frase fica ~23 s na tela
-        waitUntil("legenda dupla da frase atual", 120_000) {
-            val cur = demo.currentSubtitle()
-            cur != null && service.dualText() != null && service.dualText() == translations[cur]
+        try {
+            waitUntil("legenda dupla da frase atual", 120_000) {
+                val cur = demo.currentSubtitle()
+                cur != null && service.dualText() != null && service.dualText() == translations[cur]
+            }
+        } catch (e: AssertionError) {
+            Log.i(TAG, "estado do serviço: ${mainValue { service.debugState() }} demo=${demo.currentSubtitle()} tocando=${demo.playing}")
+            throw e
         }
         // Pausa para medir sem o "pausou, traduziu" abrir o painel (que, corretamente, esconde a legenda dupla).
         prefs.autoOpenOnPause = false
