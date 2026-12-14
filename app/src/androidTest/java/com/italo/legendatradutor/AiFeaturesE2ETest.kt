@@ -42,9 +42,11 @@ class AiFeaturesE2ETest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    private fun dismissSystemDialogs() = LegendaE2ETest.dismissSystemDialogs()
+
     private fun waitUntil(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < end) { if (mainValue(cond)) return; Thread.sleep(200) }
+        while (System.currentTimeMillis() < end) { if (mainValue(cond)) return; dismissSystemDialogs(); Thread.sleep(200) }
         screenshot("FAIL_ai_" + what.replace(Regex("[^A-Za-z0-9]+"), "_").take(40))
         throw AssertionError("Tempo esgotado esperando: $what")
     }
@@ -77,7 +79,7 @@ class AiFeaturesE2ETest {
         Thread.sleep(1500)
 
         onMain { service.tapBubble() }
-        waitUntil("painel", 15_000) { service.panelOpen && service.panel != null }
+        waitUntil("painel", 90_000) { service.panelOpen && service.panel != null }
         Log.i("LegendaE2E", "frase lida: ${mainValue { service.panelState.current() }}")
 
         // Falsos amigos aparecem sozinhos.

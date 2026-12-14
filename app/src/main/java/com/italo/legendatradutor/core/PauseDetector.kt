@@ -12,20 +12,21 @@ class PauseDetector(private val ignoreWindowMs: Long = 2500) {
         const val STATE_PLAYING = 3
     }
 
-    private var lastState: Int? = null
+    /** Último estado de cada player (cada app tem o seu). */
+    private val lastState = HashMap<String, Int>()
     private var ownPauseUntil = 0L
 
-    /** Chame logo antes de o app pausar o vídeo. */
+    /** Chame logo antes de o app pausar ou retomar o vídeo. */
     fun markOwnPause(now: Long) { ownPauseUntil = now + ignoreWindowMs }
 
-    /** Devolve true se deve abrir a tradução sozinho. */
-    fun onState(state: Int, now: Long): Boolean {
-        val previous = lastState
-        lastState = state
+    /** Devolve true se deve abrir a tradução sozinho. [player] = pacote do app que mudou de estado. */
+    fun onState(state: Int, now: Long, player: String = ""): Boolean {
+        val previous = lastState[player]
+        lastState[player] = state
         if (previous != STATE_PLAYING || state != STATE_PAUSED) return false
         if (now <= ownPauseUntil) return false
         return true
     }
 
-    fun reset() { lastState = null }
+    fun reset() { lastState.clear() }
 }

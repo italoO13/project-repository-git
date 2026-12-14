@@ -152,7 +152,7 @@ class OverlayService : Service(), PanelView.Actions {
             instance = this
             showBubble()
             translator.ensureModel { _, _ -> }
-            watcher = MediaWatcher(this, main) { state -> onPlayerState(state) }.also { it.start() }
+            watcher = MediaWatcher(this, main) { state, player -> onPlayerState(state, player) }.also { it.start() }
             main.post(memoryTick)
             main.postDelayed(statsTick, 15_000)
             main.post(foregroundTick)
@@ -321,7 +321,13 @@ class OverlayService : Service(), PanelView.Actions {
     }
 
     private fun readForPanel() {
-        val bmp = capture?.snapshot()
+        // Imagem reduzida (lado maior ≤ 1600 px): o OCR fica bem mais rápido e continua lendo bem a legenda.
+        val bmp = capture?.snapshot()?.let { full ->
+            val scale = 1600f / maxOf(full.width, full.height)
+            if (scale >= 1f) full
+            else Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true).also { full.recycle() }
+        }
+        val ownScale = bmp?.let { it.width.toFloat() / screenSize().first.coerceAtLeast(1) } ?: 1f
         if (bmp == null) {
             val acc = readByAccessibility()
             if (acc != null) { history.add(acc); lastSource = "acessibilidade"; showPanel(true, null) }
@@ -332,7 +338,7 @@ class OverlayService : Service(), PanelView.Actions {
         val zone = prefs.zone(landscape, bmp.width, bmp.height)
         val black = isBlack(bmp)
         ocr.read(bmp) { reading ->
-            val own = ownWindowRects(1f)
+            val own = ownWindowRects(ownScale)
             val result = reading?.let { OcrEngine.subtitle(it, zone, own) }
             lastScreenBlocks = reading?.let { OcrEngine.screenBlocks(it, own) } ?: emptyList()
             var sentence = result?.sentence.orEmpty()
@@ -359,12 +365,19 @@ class OverlayService : Service(), PanelView.Actions {
 
     /** Lê a legenda pelo texto da tela (acessibilidade). Null se o serviço estiver desligado ou não achar. */
     private fun readByAccessibility(): String? {
-        val svc = SubtitleAccessibilityService.instance ?: return null
+        val svc = SubtitleAccessibilityService.instance
+        if (svc == null) { android.util.Log.i("Legenda", "acessibilidade: serviço desligado"); return null }
         val (w, h) = screenSize()
         val reading = svc.readNow()
+        android.util.Log.i("Legenda", "acessibilidade: apps=${reading.packages} linhas=" +
+            reading.lines.joinToString(" | ") { "${it.text}@${it.top}" }.take(1500) + " legendas=${reading.captionLines}")
         val lines = OverlayMath.excludeOwnWindows(reading.lines, ownWindowRects(1f))
         val selected = SubtitleSelector.select(lines, w, h, prefs.zone(w > h, w, h))
-        return TextCleaner.clean(selected.map { it.text }).ifEmpty { null }
+        val fromSubtitle = TextCleaner.clean(selected.map { it.text })
+        // Plano C: legenda instantânea do sistema (transcrição do áudio), onde quer que a caixa esteja.
+        val result = fromSubtitle.ifEmpty { TextCleaner.clean(reading.captionLines) }.ifEmpty { null }
+        if (opening) Diagnostics.saveAccessibility(this, reading.packages, lines, reading.captionLines, result)
+        return result
     }
 
     @Suppress("DEPRECATION")
@@ -563,9 +576,12 @@ class OverlayService : Service(), PanelView.Actions {
 
     // ------------------------------------------------------------------ "pausou, traduziu"
 
-    private fun onPlayerState(state: Int) {
+    private fun onPlayerState(state: Int, player: String) {
         val now = SystemClock.elapsedRealtime()
-        val userPaused = pauseDetector.onState(state, now)
+        val userPaused = pauseDetector.onState(state, now, player)
+        // Só conta o player do app que está na tela (pausar o Spotify não abre tradução em cima do YouTube).
+        val foreground = if (ForegroundApp.hasAccess(this)) ForegroundApp.current(this) else null
+        if (foreground != null && foreground != player && player != packageName) return
         val screenOn = getSystemService(android.os.PowerManager::class.java).isInteractive
         if (userPaused && prefs.autoOpenOnPause && bubbleShownByApp && !panelOpen && screenOn) {
             openPanel(userPausedItself = true)
@@ -581,7 +597,9 @@ class OverlayService : Service(), PanelView.Actions {
         override fun run() {
             val tired = prefs.helpLevel == HelpLevel.TIRED
             val interval = if (tired) 700L else 1200L
-            if ((tired || prefs.continuousMemory) && !panelOpen && !opening && !memoryInFlight && bubbleShownByApp) {
+            if ((tired || prefs.continuousMemory) && !panelOpen && !opening && !memoryInFlight && bubbleShownByApp &&
+                MediaControl.isPlaying(this@OverlayService)
+            ) {
                 readInBackground(tired)
             }
             main.postDelayed(this, interval)

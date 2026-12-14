@@ -170,6 +170,10 @@ class DiagnosticsActivity : Activity() {
                     setImageBitmap(BitmapFactory.decodeFile(img.absolutePath))
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
             }
+            val acc = Diagnostics.accessibilityFile(this)
+            if (acc.exists()) col.addView(TextView(this).apply {
+                text = acc.readText(); setTextColor(Color.parseColor("#FFD166")); textSize = 13f; setTextIsSelectable(true)
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
             val txt = Diagnostics.textFile(this)
             col.addView(TextView(this).apply {
                 text = if (txt.exists()) txt.readText() else "Ainda não houve nenhuma leitura. Ligue o botão e toque em EN."

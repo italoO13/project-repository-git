@@ -54,6 +54,20 @@ object CommonWords {
 object Diagnostics {
 
     fun imageFile(context: Context) = File(context.filesDir, "diagnostico.jpg")
+    fun accessibilityFile(context: Context) = File(context.filesDir, "diagnostico_acessibilidade.txt")
+
+    fun saveAccessibility(context: Context, packages: Set<String>, lines: List<OcrLine>, captions: List<String>, chosen: String?) {
+        try {
+            accessibilityFile(context).writeText(buildString {
+                append("Leitura pela acessibilidade (plano B para Netflix e apps protegidos)\n")
+                append("Apps na tela: ${packages.joinToString()}\n")
+                append("Frase escolhida: ${chosen ?: "(nenhuma)"}\n")
+                append("Legenda instantânea do sistema: ${captions.joinToString(" / ").ifEmpty { "(nenhuma)" }}\n\n")
+                append("Textos encontrados:\n")
+                lines.take(80).forEach { append("· ").append(it.text).append("  [y=${it.top}..${it.bottom}]\n") }
+            })
+        } catch (_: Throwable) {}
+    }
     fun textFile(context: Context) = File(context.filesDir, "diagnostico.txt")
 
     fun save(context: Context, bitmap: Bitmap, zone: SubtitleZone, all: List<OcrLine>, selected: List<OcrLine>, sentence: String) {

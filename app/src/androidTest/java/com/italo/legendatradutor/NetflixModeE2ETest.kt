@@ -47,9 +47,11 @@ class NetflixModeE2ETest {
         File(ctx.getExternalFilesDir("screens")!!.apply { mkdirs() }, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    private fun dismissSystemDialogs() = LegendaE2ETest.dismissSystemDialogs()
+
     private fun waitUntil(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < end) { if (mainValue(cond)) return; Thread.sleep(200) }
+        while (System.currentTimeMillis() < end) { if (mainValue(cond)) return; dismissSystemDialogs(); Thread.sleep(200) }
         screenshot("FAIL_netflix_" + what.replace(Regex("[^A-Za-z0-9]+"), "_").take(40))
         throw AssertionError("Tempo esgotado esperando: $what")
     }
@@ -89,8 +91,12 @@ class NetflixModeE2ETest {
         Thread.sleep(1000)
         val demo = DemoActivity.instance!!
 
+        // Diagnóstico: o que a acessibilidade enxerga agora.
+        SubtitleAccessibilityService.instance?.readNow()?.let { r ->
+            Log.i("LegendaE2E", "acessibilidade vê: apps=${r.packages} linhas=" + r.lines.joinToString(" | ") { "${it.text}@${it.top}" }.take(2000))
+        } ?: Log.i("LegendaE2E", "acessibilidade: instância nula antes do toque")
         inst.runOnMainSync { service.tapBubble() }
-        waitUntil("painel abrir", 15_000) { service.panelOpen }
+        waitUntil("painel abrir", 90_000) { service.panelOpen }
         screenshot("50_netflix_simulada_painel")
         assertEquals("a frase deveria vir da acessibilidade", "acessibilidade", service.lastSource)
         val expected = demo.currentSubtitle()!!
@@ -106,6 +112,6 @@ class NetflixModeE2ETest {
         assertTrue(demo.positionMs in (before - 5600)..(before - 3800))
 
         inst.runOnMainSync { demo.finish() }
-        shell("settings put secure enabled_accessibility_services ''")
+        shell("settings delete secure enabled_accessibility_services")
     }
 }

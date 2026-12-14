@@ -13,16 +13,12 @@ import android.os.Handler
 class MediaWatcher(
     private val context: Context,
     private val handler: Handler,
-    private val onStateChanged: (state: Int) -> Unit,
+    private val onStateChanged: (state: Int, player: String) -> Unit,
 ) {
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val watched = mutableListOf<MediaController>()
 
-    private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) {
-            state?.let { onStateChanged(it.state) }
-        }
-    }
+    private val callbacks = HashMap<MediaController, MediaController.Callback>()
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
         rewatch(controllers ?: emptyList())
@@ -40,17 +36,23 @@ class MediaWatcher(
     }
 
     private fun rewatch(controllers: List<MediaController>) {
-        watched.forEach { it.unregisterCallback(callback) }
+        watched.forEach { c -> callbacks.remove(c)?.let { c.unregisterCallback(it) } }
         watched.clear()
         controllers.forEach { c ->
-            c.registerCallback(callback, handler)
+            val cb = object : MediaController.Callback() {
+                override fun onPlaybackStateChanged(state: PlaybackState?) {
+                    state?.let { onStateChanged(it.state, c.packageName) }
+                }
+            }
+            c.registerCallback(cb, handler)
+            callbacks[c] = cb
             watched += c
         }
     }
 
     fun stop() {
         try { manager.removeOnActiveSessionsChangedListener(sessionsListener) } catch (_: Exception) {}
-        watched.forEach { it.unregisterCallback(callback) }
+        watched.forEach { c -> callbacks.remove(c)?.let { c.unregisterCallback(it) } }
         watched.clear()
     }
 }

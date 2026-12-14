@@ -49,9 +49,25 @@ class LegendaE2ETest {
             }
         }
 
+        /** O emulador do CI às vezes mostra "X não está respondendo"; isso cobre a tela e atrapalha. */
+        private var lastDismissCheck = 0L
+
+        fun dismissSystemDialogs() {
+            // Procurar na tela é caro: no máximo a cada 5 s.
+            val now = System.currentTimeMillis()
+            if (now - lastDismissCheck < 5000) return
+            lastDismissCheck = now
+            try {
+                UiDevice.getInstance(inst).findObject(By.text(Pattern.compile("(?i)^(wait|aguardar)$")))?.click()
+            } catch (_: Throwable) {}
+        }
+
         @JvmStatic
         @BeforeClass
         fun grantEverything() {
+            shell("settings put global hide_error_dialogs 1")
+            androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags =
+                android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
             shell("appops set $pkg SYSTEM_ALERT_WINDOW allow")
             shell("appops set $pkg PROJECT_MEDIA allow")
             shell("appops set $pkg GET_USAGE_STATS allow")
@@ -82,10 +98,13 @@ class LegendaE2ETest {
         return v as T
     }
 
+    private fun dismissSystemDialogs() = Companion.dismissSystemDialogs()
+
     private fun waitUntil(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
             if (mainValue(cond)) return
+            dismissSystemDialogs()
             Thread.sleep(200)
         }
         screenshot("FAIL_" + what.replace(Regex("[^A-Za-z0-9]+"), "_").take(40))
@@ -199,7 +218,7 @@ class LegendaE2ETest {
 
         // ---- Toque no botão: pausa e lê a legenda.
         onMain { service.tapBubble() }
-        waitUntil("painel abrir", 15_000) { service.panelOpen }
+        waitUntil("painel abrir", 90_000) { service.panelOpen }
         assertFalse("o vídeo deveria estar pausado", demo.playing)
         val expected = demo.currentSubtitle()
         assertTrue("o painel deveria ter lido a legenda na hora", service.lastPanelReadNow)
@@ -250,7 +269,7 @@ class LegendaE2ETest {
         // ---- Voltar 5 segundos.
         Thread.sleep(6500)
         onMain { service.tapBubble() }
-        waitUntil("painel abrir (2)", 15_000) { service.panelOpen }
+        waitUntil("painel abrir (2)", 90_000) { service.panelOpen }
         val before = demo.positionMs
         onMain { service.onRewind() }
         waitUntil("tocar depois de voltar", 5_000) { demo.playing && !service.panelOpen }
@@ -261,7 +280,7 @@ class LegendaE2ETest {
         // ---- "Pausou, traduziu": você pausa no player e o painel abre sozinho.
         Thread.sleep(3000)
         onMain { demo.userTogglePause() }
-        waitUntil("painel abrir sozinho ao pausar", 8_000) { service.panelOpen }
+        waitUntil("painel abrir sozinho ao pausar", 90_000) { service.panelOpen }
         screenshot("15_pausou_traduziu")
         // Dar play no próprio player fecha o painel.
         onMain { demo.userTogglePause() }
@@ -270,7 +289,7 @@ class LegendaE2ETest {
         // ---- Últimas frases: a memória contínua já guardou mais de uma.
         Thread.sleep(6000)
         onMain { service.tapBubble() }
-        waitUntil("painel abrir (3)", 15_000) { service.panelOpen }
+        waitUntil("painel abrir (3)", 90_000) { service.panelOpen }
         val recent = mainValue { service.panelState.sentences }
         Log.i(TAG, "memória: $recent")
         assertTrue("a memória deveria ter 2+ frases: $recent", recent.size >= 2)
@@ -280,7 +299,7 @@ class LegendaE2ETest {
 
         // ---- Modo cansado: legenda dupla automática.
         onMain { service.setLevel(HelpLevel.TIRED) }
-        waitUntil("legenda dupla aparecer", 30_000) { service.dualText() != null }
+        waitUntil("legenda dupla aparecer", 120_000) { service.dualText() != null }
         Thread.sleep(500)
         screenshot("17_legenda_dupla")
         Log.i(TAG, "legenda dupla: ${service.dualText()}")

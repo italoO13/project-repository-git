@@ -27,7 +27,8 @@ class SubtitleAccessibilityService : AccessibilityService() {
         }
     }
 
-    data class Reading(val lines: List<OcrLine>, val packages: Set<String>, val at: Long)
+    /** [captionLines] = texto das "legendas instantâneas" do sistema (Google, HyperOS...), se estiverem ligadas. */
+    data class Reading(val lines: List<OcrLine>, val packages: Set<String>, val at: Long, val captionLines: List<String> = emptyList())
 
     @Volatile var last: Reading? = null
         private set
@@ -54,12 +55,26 @@ class SubtitleAccessibilityService : AccessibilityService() {
         val packages = mutableSetOf<String>()
         val roots = try { windows.mapNotNull { it.root } } catch (e: Exception) { emptyList() }
         val all = roots.ifEmpty { listOfNotNull(rootInActiveWindow) }
+        val captions = mutableListOf<String>()
         for (root in all) {
-            root.packageName?.toString()?.let { packages += it }
+            val pkg = root.packageName?.toString().orEmpty()
+            packages += pkg
+            if (isCaptionApp(pkg)) {
+                val tmp = mutableListOf<OcrLine>()
+                collect(root, tmp, 0)
+                captions += tmp.map { it.text }.filter { t -> t.count { it.isLetter() } >= 2 }
+                continue
+            }
             // As janelas do próprio app (botão, legenda dupla) são filtradas depois, pela posição.
             collect(root, lines, 0)
         }
-        return Reading(lines, packages, System.currentTimeMillis()).also { last = it }
+        return Reading(lines, packages, System.currentTimeMillis(), captions.takeLast(2)).also { last = it }
+    }
+
+    /** Apps de "legenda instantânea" conhecidos (Live Caption do Google, AI Subtitles da Xiaomi...). */
+    private fun isCaptionApp(pkg: String): Boolean {
+        val p = pkg.lowercase()
+        return p == "com.google.android.as" || p.contains("aiasst") || p.contains("caption") || p.contains("subtitle")
     }
 
     private fun collect(node: AccessibilityNodeInfo, out: MutableList<OcrLine>, depth: Int) {
