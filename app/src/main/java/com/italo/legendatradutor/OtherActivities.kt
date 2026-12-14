@@ -45,7 +45,17 @@ class VocabActivity : Activity() {
             }, "Exportar vocabulário"))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         if (all.isEmpty()) col.addView(label("\nNada salvo ainda. No painel, toque numa palavra e em ★ Salvar.", 15f, Color.LTGRAY))
-        all.forEach { e -> col.addView(card(e, store), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }) }
+        // Agrupado por vídeo/série, com revisão só daquele grupo.
+        com.italo.legendatradutor.core.VocabCodec.bySource(all).forEach { (src, entries) ->
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(label("🎬 $src (${entries.size})", 16f, Color.parseColor("#FFD166")).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) },
+                LinearLayout.LayoutParams(0, -2, 1f))
+            if (src != "Outros") head.addView(smallButton("Revisar") {
+                startActivity(Intent(this, ReviewActivity::class.java).putExtra(ReviewActivity.EXTRA_SOURCE, src))
+            })
+            col.addView(head, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+            entries.forEach { e -> col.addView(card(e, store), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }) }
+        }
     }
 
     private fun card(e: VocabEntry, store: VocabStore): View = LinearLayout(this).apply {
@@ -64,13 +74,20 @@ class VocabActivity : Activity() {
 class ReviewActivity : Activity() {
 
     companion object {
+        /** Revisar só as palavras de um vídeo/série. */
+        const val EXTRA_SOURCE = "source"
         @Volatile var instance: ReviewActivity? = null
             private set
     }
 
+    private var source: String? = null
+
     private var queue: MutableList<VocabEntry> = mutableListOf()
     private var showingBack = false
     private var knewCount = 0
+    /** Quantas palavras há para revisar (para testes). */
+    fun remaining() = queue.size
+
     /** Exemplo novo criado pela IA para a palavra atual (inglês, português). Público para os testes. */
     var newExample: Pair<String, String>? = null
         private set
@@ -78,7 +95,10 @@ class ReviewActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        queue = ReviewScheduler.pick(VocabStore(this).all(), System.currentTimeMillis(), n = 20).toMutableList()
+        source = intent.getStringExtra(EXTRA_SOURCE)
+        val all = VocabStore(this).all()
+        queue = (source?.let { src -> all.filter { it.source == src }.sortedByDescending { it.savedAt } }
+            ?: ReviewScheduler.pick(all, System.currentTimeMillis(), n = 20)).toMutableList()
         instance = this
         render()
     }
@@ -114,7 +134,7 @@ class ReviewActivity : Activity() {
             col.addView(smallButton("Fechar") { finish() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
             return@page
         }
-        col.addView(label("${queue.size} restantes", 13f, Color.parseColor("#9FB3C8")))
+        col.addView(label((source?.let { "“$it” · " } ?: "") + "${queue.size} restantes", 13f, Color.parseColor("#9FB3C8")))
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL

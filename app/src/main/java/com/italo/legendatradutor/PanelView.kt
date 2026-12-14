@@ -21,6 +21,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.italo.legendatradutor.core.FalseCognates
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.Idioms
 import com.italo.legendatradutor.core.ShadowResult
 import com.italo.legendatradutor.core.WordDiff
 import com.italo.legendatradutor.core.PanelMode
@@ -38,6 +39,10 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         fun translate(text: String, onResult: (String?) -> Unit)
         fun savedWords(): Set<String>
         fun commonWords(): Set<String>
+        /** Dificuldade adaptativa (o que você já sabe). */
+        fun isHard(word: String): Boolean
+        /** "✓ Já sei" na palavra selecionada. */
+        fun onKnowWord()
         fun onWord(word: String)
         fun onSaveWord()
         fun onReveal()
@@ -81,6 +86,8 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     private val wordRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val wordView = context.label("", 15f, Color.parseColor("#8EE3C8"))
     private val saveButton = context.smallButton("★ Salvar") { actions.onSaveWord() }
+    private val knowButton = context.smallButton("✓ Já sei") { actions.onKnowWord() }
+    private val idiomsView = context.label("", 14f, Color.parseColor("#7FD8FF"))
     private val aiView = context.label("", 14f, Color.parseColor("#E9D8FD"))
     private val falseFriendsView = context.label("", 14f, Color.parseColor("#FFB86B"))
     private val shadowView = context.label("", 16f, Color.WHITE)
@@ -100,14 +107,14 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     private val screenButton = context.smallButton("📄 Texto da tela") { actions.onScreenText() }
     private val backButton = context.smallButton("‹ Voltar à legenda") { actions.onBackToSubtitles() }
     private val levelButton = context.smallButton("") { actions.onCycleLevel() }
-    private val rewindButton = context.smallButton("⟲ 5s") { actions.onRewind() }
+    private val rewindButton = context.smallButton("⟲ Frase") { actions.onRewind() }
     private val continueButton = context.smallButton("Continuar ▶") { actions.onContinue() }.apply {
         background = roundedBackground(Color.parseColor("#2E7D32"), context.dp(18).toFloat())
         setTypeface(typeface, Typeface.BOLD)
     }
     // Botões do cartão rápido
     private val moreButton = context.smallButton("⤢ Mais") { actions.onExpand() }
-    private val quickRewind = context.smallButton("⟲ 5s") { actions.onRewind() }
+    private val quickRewind = context.smallButton("⟲ Frase") { actions.onRewind() }
     private val quickContinue = context.smallButton("▶") { actions.onContinue() }.apply {
         background = roundedBackground(Color.parseColor("#2E7D32"), context.dp(18).toFloat())
     }
@@ -132,6 +139,8 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         private set
     var shownShadow: String = ""
         private set
+    var shownIdioms: List<String> = emptyList()
+        private set
     init {
         isFillViewport = false
         background = roundedBackground(Color.parseColor("#F2101828"), context.dp(18).toFloat())
@@ -147,11 +156,13 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         top.addView(levelButton)
         gap(top, 0)
         gap(sentenceView, 8)
+        gap(idiomsView, 4)
         gap(falseFriendsView, 4)
         gap(hintsView)
         column.addView(revealButton, LinearLayout.LayoutParams(-2, -2).apply { topMargin = context.dp(6) })
         gap(translationView)
         wordRow.addView(wordView, LinearLayout.LayoutParams(0, -2, 1f))
+        wordRow.addView(knowButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         wordRow.addView(saveButton)
         gap(wordRow, 8)
         gap(shadowView, 8)
@@ -226,7 +237,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             shownSentence = null; shownTranslation = null; shownHints = ""
             sentenceView.text = if (screenMode) "" else "Toque em ‹ Anterior para ver frases antigas, ou em 📄 Texto da tela."
             sentenceView.visibility = if (screenMode) View.GONE else View.VISIBLE
-            listOf(hintsView, revealButton, translationView, wordRow, aiView, falseFriendsView, shadowView).forEach { it.visibility = View.GONE }
+            listOf(hintsView, revealButton, translationView, wordRow, aiView, falseFriendsView, shadowView, idiomsView).forEach { it.visibility = View.GONE }
             listOf(simplifyButton, shadowButton, speakButton, explainButton, grammarButton).forEach { it.isEnabled = false; it.alpha = 0.4f }
             return
         }
@@ -241,6 +252,12 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         }
         shadowView.visibility = if (shownShadow.isEmpty()) View.GONE else View.VISIBLE
 
+        // Expressões (lista offline): o tradutor costuma errar essas ao pé da letra.
+        val idioms = Idioms.find(sentence)
+        shownIdioms = idioms.map { it.phrase }
+        idiomsView.text = idioms.joinToString("\n") { Idioms.describe(it) }
+        idiomsView.visibility = if (idioms.isEmpty()) View.GONE else View.VISIBLE
+
         // Falsos amigos (lista fixa, sem IA)
         val friends = FalseCognates.find(sentence)
         shownFalseFriends = friends.map { it.word }
@@ -248,7 +265,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         falseFriendsView.visibility = if (friends.isEmpty()) View.GONE else View.VISIBLE
 
         val saved = actions.savedWords()
-        val hard = if (state.showFullTranslation) emptyList() else WordInsights.hardWords(sentence, actions.commonWords())
+        val hard = if (state.showFullTranslation) emptyList() else WordInsights.hardWords(sentence) { actions.isHard(it) }
         sentenceView.text = buildSentence(sentence, saved, hard.toSet(), state.selectedWord)
         highlightedSaved = WordInsights.savedIn(sentence, saved)
 

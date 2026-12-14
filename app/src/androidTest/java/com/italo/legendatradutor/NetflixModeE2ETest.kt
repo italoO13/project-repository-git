@@ -109,7 +109,26 @@ class NetflixModeE2ETest {
         val before = demo.positionMs
         inst.runOnMainSync { service.onRewind() }
         waitUntil("voltar e tocar", 5_000) { demo.playing && !service.panelOpen }
-        assertTrue(demo.positionMs in (before - 5600)..(before - 3800))
+        assertTrue(demo.positionMs in (before - 12_000)..(before - 1_000))
+
+        // Atalho: segurar volume − abre a tradução (e segurar de novo fecha); toque curto só baixa o volume.
+        val svcAcc = SubtitleAccessibilityService.instance!!
+        Prefs(ctx).volumeShortcut = true
+        fun volDown(): Long { val t = android.os.SystemClock.uptimeMillis(); inst.runOnMainSync { svcAcc.handleVolume(android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_DOWN, 0)) }; return t }
+        fun volUp(down: Long) { val t = android.os.SystemClock.uptimeMillis(); inst.runOnMainSync { svcAcc.handleVolume(android.view.KeyEvent(down, t, android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_VOLUME_DOWN, 0)) } }
+        Thread.sleep(1500)
+        var d = volDown(); Thread.sleep(900); volUp(d)
+        waitUntil("volume segurado abre a tradução", 90_000) { service.panelOpen }
+        screenshot("51_atalho_volume")
+        d = volDown(); Thread.sleep(900); volUp(d)
+        waitUntil("volume segurado de novo fecha", 10_000) { !service.panelOpen }
+        val audio = ctx.getSystemService(android.media.AudioManager::class.java)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) / 2, 0)
+        val volBefore = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        d = volDown(); Thread.sleep(100); volUp(d)
+        Thread.sleep(500)
+        assertTrue("toque curto deveria baixar o volume", audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) < volBefore)
+        assertTrue("toque curto não abre a tradução", !service.panelOpen)
 
         inst.runOnMainSync { demo.finish() }
         shell("settings delete secure enabled_accessibility_services")

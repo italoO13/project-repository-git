@@ -68,6 +68,13 @@ class TranslateTextActivity : Activity(), PanelView.Actions {
     override fun translate(text: String, onResult: (String?) -> Unit) = translator.translate(text, onResult)
     override fun savedWords(): Set<String> = vocab.savedWords()
     override fun commonWords(): Set<String> = CommonWords.get(this)
+    override fun isHard(word: String): Boolean = WordStatsStore.get(this).isHard(word, commonWords())
+    override fun onKnowWord() {
+        val w = state.selectedWord ?: return
+        WordStatsStore.get(this).markKnown(w); WordStatsStore.get(this).flush()
+        Toast.makeText(this, "Ok! “$w” não aparece mais como dica", Toast.LENGTH_SHORT).show()
+        state.select(w); rerender()
+    }
 
     override fun onWord(word: String) {
         state.select(word); rerender()

@@ -92,6 +92,30 @@ object MediaControl {
         return true
     }
 
+    /** Posição atual do player (ms), se o app tiver acesso a ele. */
+    fun currentPosition(context: Context): Long? = controller(context)?.playbackState?.let { currentPosition(it) }
+
+    /** Vai para [pos] e continua tocando. */
+    fun seekToAndPlay(context: Context, pos: Long): Boolean {
+        val c = controller(context) ?: return false
+        val state = c.playbackState ?: return false
+        if (state.actions and PlaybackState.ACTION_SEEK_TO == 0L) return false
+        c.transportControls.seekTo(pos.coerceAtLeast(0))
+        c.transportControls.play()
+        return true
+    }
+
+    /** Título do que está tocando (ex.: "Friends · S01E02"), se o player informar. */
+    fun currentTitle(context: Context): String? {
+        val c = controller(context) ?: return null
+        val m = c.metadata ?: return null
+        val title = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
+            ?: m.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return null
+        val sub = m.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+            ?: m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
+        return listOfNotNull(sub?.takeIf { it.isNotBlank() && it != title }, title).joinToString(" · ")
+    }
+
     fun currentPosition(state: PlaybackState): Long {
         var position = state.position
         if (state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {

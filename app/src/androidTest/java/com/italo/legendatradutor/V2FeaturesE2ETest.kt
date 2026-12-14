@@ -73,6 +73,25 @@ class V2FeaturesE2ETest {
     }
 
     @Test
+    fun revisaoPorVideo() {
+        VocabStore(ctx).save("figure", "descobrir", "She figured out the answer.", "", source = "Série Teste · S01E01")
+        VocabStore(ctx).save("exhausted", "exausto", "We're exhausted.", "", source = "Série Teste · S01E01")
+        ctx.startActivity(Intent(ctx, ReviewActivity::class.java).putExtra(ReviewActivity.EXTRA_SOURCE, "Série Teste · S01E01")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        waitUntil("revisão do vídeo", 10_000) { ReviewActivity.instance != null }
+        assertEquals(2, mainValue { ReviewActivity.instance!!.remaining() })
+        screenshot("62_revisao_por_video")
+        inst.runOnMainSync { ReviewActivity.instance?.finish() }
+        ctx.startActivity(Intent(ctx, VocabActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        Thread.sleep(1500)
+        screenshot("63_vocabulario_por_video")
+        ReviewNotifier.episodeDone(ctx, "Série Teste · S01E01", 2)
+        Thread.sleep(500)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        assertTrue("aviso de revisar o episódio", nm.activeNotifications.any { it.id == ReviewNotifier.EPISODE_ID })
+    }
+
+    @Test
     fun revisaoEmAudioAvanca() {
         VocabStore(ctx).save("kept", "continuou", "I didn't think it would work, but I kept going.", "")
         ctx.startActivity(Intent(ctx, AudioReviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))

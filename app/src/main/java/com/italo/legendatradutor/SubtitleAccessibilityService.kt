@@ -5,7 +5,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Rect
 import android.provider.Settings
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import com.italo.legendatradutor.core.VolumeGesture
 import android.view.accessibility.AccessibilityNodeInfo
 import com.italo.legendatradutor.core.OcrLine
 
@@ -45,6 +51,38 @@ class SubtitleAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
+
+    // ---- Atalho: segurar o volume − abre a tradução (toque curto continua baixando o volume).
+    private val gesture = VolumeGesture()
+    private val handler = Handler(Looper.getMainLooper())
+    private val holdCheck = Runnable { if (gesture.onTick(SystemClock.uptimeMillis()) == VolumeGesture.Action.TRANSLATE) translateNow() }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean = handleVolume(event)
+
+    /** Público para os testes. Devolve true se o app "pegou" a tecla. */
+    fun handleVolume(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false
+        val svc = OverlayService.instance ?: return false
+        if (!Prefs(this).volumeShortcut || !svc.bubbleVisible()) return false
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> {
+                if (gesture.onDown(event.eventTime, event.repeatCount) == VolumeGesture.Action.TRANSLATE) translateNow()
+                if (event.repeatCount == 0) { handler.removeCallbacks(holdCheck); handler.postDelayed(holdCheck, 600) }
+            }
+            KeyEvent.ACTION_UP -> {
+                handler.removeCallbacks(holdCheck)
+                when (gesture.onUp(event.eventTime)) {
+                    VolumeGesture.Action.LOWER_VOLUME -> getSystemService(AudioManager::class.java)
+                        .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                    VolumeGesture.Action.TRANSLATE -> translateNow()
+                    VolumeGesture.Action.NONE -> {}
+                }
+            }
+        }
+        return true
+    }
+
+    private fun translateNow() { OverlayService.instance?.tapBubble() }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Lê só quando alguém precisar (painel/memória); aqui só marca que a tela mudou.

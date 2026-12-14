@@ -20,7 +20,7 @@ class VocabStore(private val context: Context) {
 
     /** Salva (ou atualiza) a palavra, mantendo o progresso de revisão se ela já existia. */
     @Synchronized
-    fun save(word: String, meaning: String, sentence: String, sentenceTranslation: String, lookups: Int = 1): VocabEntry {
+    fun save(word: String, meaning: String, sentence: String, sentenceTranslation: String, lookups: Int = 1, source: String = ""): VocabEntry {
         val key = Tokenizer.normalize(word)
         val list = all()
         val old = list.firstOrNull { it.word == key }
@@ -29,7 +29,8 @@ class VocabStore(private val context: Context) {
             sentence = sentence.ifBlank { old.sentence },
             sentenceTranslation = sentenceTranslation.ifBlank { old.sentenceTranslation },
             lookups = maxOf(old.lookups, lookups),
-        ) ?: VocabEntry(key, meaning, sentence, sentenceTranslation, System.currentTimeMillis(), lookups = lookups)
+            source = source.ifBlank { old.source },
+        ) ?: VocabEntry(key, meaning, sentence, sentenceTranslation, System.currentTimeMillis(), lookups = lookups, source = source)
         write(list.filterNot { it.word == key } + entry)
         return entry
     }
@@ -46,7 +47,7 @@ class VocabStore(private val context: Context) {
      * Registra que você consultou a palavra. Na 3ª consulta ela é salva sozinha como "teimosa".
      * Devolve true se acabou de virar teimosa.
      */
-    fun recordLookup(prefs: Prefs, word: String, meaning: String, sentence: String, translation: String): Boolean {
+    fun recordLookup(prefs: Prefs, word: String, meaning: String, sentence: String, translation: String, source: String = ""): Boolean {
         val key = Tokenizer.normalize(word)
         val count = prefs.incrementLookup(key)
         val existing = find(key)
@@ -55,7 +56,7 @@ class VocabStore(private val context: Context) {
             return count == 3
         }
         if (count >= 3) {
-            save(key, meaning, sentence, translation, lookups = count)
+            save(key, meaning, sentence, translation, lookups = count, source = source)
             return true
         }
         return false

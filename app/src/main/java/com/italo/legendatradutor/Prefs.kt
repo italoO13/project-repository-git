@@ -66,6 +66,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("dual_dy", 0)
         set(value) = sp.edit().putInt("dual_dy", value).apply()
 
+    /** Versão completa: segurar volume − abre a tradução. */
+    var volumeShortcut: Boolean
+        get() = sp.getBoolean("volume_shortcut", true)
+        set(value) = sp.edit().putBoolean("volume_shortcut", value).apply()
+
     var discreetBubble: Boolean
         get() = sp.getBoolean("discreet", true)
         set(value) = sp.edit().putBoolean("discreet", value).apply()

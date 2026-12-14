@@ -230,6 +230,10 @@ class LegendaE2ETest {
         assertSimilar(expected, mainValue { service.panelState.current() })
         val sentence = mainValue { service.panelState.current()!! }
 
+        // Expressões: "kept going" é reconhecido como "keep going" (o tradutor erraria ao pé da letra).
+        Log.i(TAG, "expressões no painel: ${service.panel?.shownIdioms}")
+        if (sentence.contains("kept going")) assertTrue(service.panel?.shownIdioms?.contains("keep going") == true)
+
         // Cartão rápido: fica abaixo do vídeo, sem cobri-lo.
         assertTrue("deveria abrir o cartão rápido", !service.panelExpanded)
         Thread.sleep(400)
@@ -264,6 +268,9 @@ class LegendaE2ETest {
         waitUntil("significado da palavra", 60_000) { service.panel?.shownWordMeaning?.let { it.startsWith("$key:") && !it.endsWith("…") } == true }
         onMain { service.onSaveWord() }
         waitUntil("palavra salva", 30_000) { VocabStore(ctx).find(key) != null }
+        // Vocabulário por vídeo: a palavra guarda de qual vídeo veio (título do player).
+        Log.i(TAG, "origem da palavra: '${VocabStore(ctx).find(key)?.source}'")
+        assertEquals("Vídeo de demonstração", VocabStore(ctx).find(key)?.source)
         waitUntil("palavra destacada como salva", 10_000) { service.panel?.highlightedSaved?.contains(key) == true }
         screenshot("13_palavra_salva")
 
@@ -295,8 +302,8 @@ class LegendaE2ETest {
         onMain { service.onRewind() }
         waitUntil("tocar depois de voltar", 5_000) { demo.playing && !service.panelOpen }
         val after = demo.positionMs
-        Log.i(TAG, "voltar 5s: $before -> $after")
-        assertTrue("deveria ter voltado ~5s ($before -> $after)", after in (before - 5600)..(before - 3800))
+        Log.i(TAG, "⟲ frase: $before -> $after")
+        assertTrue("deveria ter voltado até o começo da frase (ou 5 s) ($before -> $after)", after in (before - 12_000)..(before - 1_000))
 
         // ---- "Pausou, traduziu": você pausa no player e o painel abre sozinho.
         // O demo mostra controles "estilo YouTube" ao pausar; o app não pode ler o tempo/capítulo no lugar da legenda.
@@ -377,8 +384,13 @@ class LegendaE2ETest {
         onMain { demo.seek(tiredLine.startMs - 300); demo.speed = 0.15f; demo.setPlaying(true) }
         waitUntil("dica ao vivo com a palavra difícil", 120_000) { service.dualText()?.contains("exhausted =") == true }
         Log.i(TAG, "dica ao vivo: ${service.dualText()}")
-        assertTrue("dica ao vivo não deveria ter a frase inteira", !(service.dualText() ?: "").contains("call it a day", ignoreCase = true))
+        // A expressão vem com o sentido certo, não ao pé da letra.
+        assertTrue("dica ao vivo deveria trazer a expressão", service.dualText()!!.contains("call it a day = encerrar por hoje"))
         screenshot("19b_dica_ao_vivo")
+        // "Já sei" (toque longo na dica): a palavra deixa de ser dica.
+        assertTrue(mainValue { service.isHardForTest("exhausted") })
+        onMain { service.markLiveWordsKnown() }
+        assertTrue("depois do “já sei” não é mais dica", !mainValue { service.isHardForTest("exhausted") })
         onMain { demo.speed = 1f; service.setLevel(HelpLevel.HINTS_FIRST) }
         waitUntil("dica ao vivo sumir", 5_000) { service.dualText() == null }
 

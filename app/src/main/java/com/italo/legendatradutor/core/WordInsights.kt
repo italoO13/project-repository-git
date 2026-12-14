@@ -26,13 +26,17 @@ object WordInsights {
      * Palavras da frase que valem uma dica: não são comuns, têm 3+ letras,
      * e não parecem nome próprio (maiúscula no meio da frase).
      */
-    fun hardWords(sentence: String, common: Set<String>, limit: Int = 5): List<String> {
+    fun hardWords(sentence: String, common: Set<String>, limit: Int = 5): List<String> =
+        hardWords(sentence, limit) { w -> !known(w, common) }
+
+    /** Versão adaptativa: [isHard] decide (ex.: [AdaptiveDifficulty] com o histórico do usuário). */
+    fun hardWords(sentence: String, limit: Int = 5, isHard: (String) -> Boolean): List<String> {
         val tokens = Tokenizer.words(sentence)
         val result = LinkedHashSet<String>()
         tokens.forEachIndexed { index, token ->
             val w = token.word
             val properNoun = index > 0 && w.first().isUpperCase() && !w.equals("I", ignoreCase = false)
-            if (w.length >= 3 && !properNoun && !known(w, common)) result += Tokenizer.normalize(w)
+            if (w.length >= 3 && !properNoun && isHard(Tokenizer.normalize(w))) result += Tokenizer.normalize(w)
         }
         return result.take(limit)
     }

@@ -177,6 +177,7 @@ class MainActivity : Activity() {
         divider(card)
         switchRow(card, "Toque rápido", "Só um cartão com a tradução, fora do vídeo. “⤢ Mais” abre o resto.", prefs.quickCard) { prefs.quickCard = it }
         switchRow(card, "Pausou, traduziu", "Ao pausar o vídeo no próprio player, a tradução abre sozinha.", prefs.autoOpenOnPause) { prefs.autoOpenOnPause = it }
+        if (BuildConfig.COMPLETO) switchRow(card, "Segurar volume − para traduzir", "Sem procurar o botão: segure o volume − (toque curto continua baixando o volume). Usa a acessibilidade.", prefs.volumeShortcut) { prefs.volumeShortcut = it }
         switchRow(card, "Ler a legenda o tempo todo", "Guarda as últimas frases e deixa a tradução pronta antes do toque.", prefs.continuousMemory) { prefs.continuousMemory = it }
         divider(card)
         card.addView(text("Legenda dupla (modo cansado): arraste para onde quiser; dois toques nela voltam ao automático.", 12f, C.muted))
@@ -189,7 +190,7 @@ class MainActivity : Activity() {
 
     private fun levelDescription(level: HelpLevel) = when (level) {
         HelpLevel.HINTS_FIRST -> "Primeiro só as palavras difíceis; depois, se quiser, a frase inteira."
-        HelpLevel.LIVE_HINTS -> "Enquanto o vídeo toca, só as palavras difíceis aparecem traduzidas em cima da legenda. Menos pausas."
+        HelpLevel.LIVE_HINTS -> "Enquanto o vídeo toca, só as expressões e as palavras difíceis PARA VOCÊ aparecem traduzidas. Segure o dedo na dica para dizer “já sei”."
         HelpLevel.FULL -> "A frase inteira traduzida logo no toque."
         HelpLevel.TIRED -> "Legenda dupla automática embaixo da original, sem precisar tocar."
     }

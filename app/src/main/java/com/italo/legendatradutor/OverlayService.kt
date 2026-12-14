@@ -32,6 +32,8 @@ import com.italo.legendatradutor.core.FrameCheck
 import com.italo.legendatradutor.core.SubtitleSelector
 import com.italo.legendatradutor.core.TextCleaner
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.Idioms
+import com.italo.legendatradutor.core.ReplayCalc
 import com.italo.legendatradutor.core.IntRect
 import com.italo.legendatradutor.core.OverlayMath
 import com.italo.legendatradutor.core.PanelState
@@ -81,6 +83,14 @@ class OverlayService : Service(), PanelView.Actions {
     private val llm: LlmClient get() = Llm.get(this)
     private lateinit var listener: Listener
     private lateinit var sessionStore: SessionStore
+    private val wordStats by lazy { WordStatsStore.get(this) }
+    /** Posição do player quando cada frase apareceu (para "⟲ Frase" voltar ao começo dela). */
+    private val sentenceStartPos = object : LinkedHashMap<String, Long>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 40
+    }
+    /** Vídeo/série atual (título do player ou nome do app), para agrupar o vocabulário. */
+    private var currentSource = ""
+    private var lastLiveWords: List<String> = emptyList()
     private lateinit var speaker: Speaker
     private var capture: ScreenCapture? = null
     private var watcher: MediaWatcher? = null
@@ -194,6 +204,7 @@ class OverlayService : Service(), PanelView.Actions {
         listOf(bubble, panel, dual, badge).forEach { v -> v?.let { safeRemove(it) } }
         bubble = null; panel = null; dual = null; badge = null
         capture?.stop(); capture = null
+        wordStats.flush()
         ocr.close(); translator.close(); listener.stop(); speaker.shutdown()
         Llm.release()
         super.onDestroy()
@@ -341,7 +352,7 @@ class OverlayService : Service(), PanelView.Actions {
         readForPanel(frame, preferMemory = userPausedItself && memoryFresh)
     }
 
-    private fun readForPanel(frame: Bitmap?, preferMemory: Boolean) {
+    private fun readForPanel(frame: Bitmap?, preferMemory: Boolean, retried: Boolean = false) {
         // Imagem reduzida (lado maior ≤ 1600 px): o OCR fica bem mais rápido e continua lendo bem a legenda.
         val bmp = frame?.let { full ->
             val scale = 1600f / maxOf(full.width, full.height)
@@ -368,6 +379,17 @@ class OverlayService : Service(), PanelView.Actions {
             // Plano B: app protegido (tela preta) ou OCR não achou nada → tenta pela acessibilidade.
             if (sentence.isEmpty()) {
                 (preAccessibility ?: readByAccessibility())?.let { sentence = it; lastSource = "acessibilidade" }
+            }
+            android.util.Log.i("Legenda", "painel: fonte=$lastSource frase='$sentence' tentativa=${if (retried) 2 else 1} quadro=${bmp.width}x${bmp.height} linhas=" +
+                (reading?.lines?.joinToString(" | ") { "${it.text}@${it.top}" } ?: "(OCR falhou)").take(1200))
+            // Nada no quadro de antes da pausa: tenta de novo com um quadro novo (já pausado).
+            if (sentence.isEmpty() && !retried && capture != null) {
+                main.postDelayed({ readForPanel(capture?.snapshot(), preferMemory = false, retried = true) }, 350)
+                return@read
+            }
+            // Ainda nada: usa a última frase lida enquanto tocava, se for recente.
+            if (sentence.isEmpty() && SystemClock.elapsedRealtime() - lastMemoryAt < 6000) {
+                history.latest()?.let { sentence = it; lastSource = "memória" }
             }
             val readNow = sentence.isNotEmpty()
             if (readNow && history.add(sentence)) { prefs.addStats(sentences = 1); sessionStore.add(sentence) }
@@ -538,14 +560,52 @@ class OverlayService : Service(), PanelView.Actions {
 
     override fun commonWords(): Set<String> = CommonWords.get(this)
 
+    override fun isHard(word: String): Boolean = wordStats.isHard(word, commonWords())
+
+    override fun onKnowWord() {
+        val w = panelState.selectedWord ?: return
+        wordStats.markKnown(w)
+        wordStats.flush()
+        toast("Ok! “$w” não aparece mais como dica")
+        panelState.select(w) // tira a seleção
+        rerender()
+    }
+
+    /** O botão está na tela agora (para o atalho de volume). */
+    fun bubbleVisible(): Boolean = bubbleShownByApp && bubble?.visibility == View.VISIBLE
+
+    /** Para testes. */
+    fun isHardForTest(word: String) = isHard(word)
+
+    private fun refreshSource() {
+        val title = MediaControl.currentTitle(this)
+        val app = (if (ForegroundApp.hasAccess(this)) ForegroundApp.current(this) else null)?.let { pkg ->
+            try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { null }
+        }
+        val src = title ?: app ?: ""
+        if (src.isNotBlank() && src != currentSource) {
+            val previous = currentSource
+            currentSource = src
+            // Terminou um vídeo/episódio em que você salvou 3+ palavras: oferece revisar só elas.
+            if (previous.isNotBlank()) {
+                val n = vocab.all().count { it.source == previous && System.currentTimeMillis() - it.savedAt < 6 * 3600_000L }
+                if (n >= 3) ReviewNotifier.episodeDone(this, previous, n)
+            }
+        }
+    }
+
+    /** Fonte atual (para testes). */
+    fun currentSourceForTest() = currentSource
+
     override fun onWord(word: String) {
         panelState.select(word)
         rerender()
         val selected = panelState.selectedWord ?: return
         val sentence = panelState.current() ?: return
+        wordStats.onLookup(selected)
         translator.translate(selected) { meaning ->
             translator.translate(sentence) { sentenceT ->
-                val becameStubborn = vocab.recordLookup(prefs, selected, meaning ?: "", sentence, sentenceT ?: "")
+                val becameStubborn = vocab.recordLookup(prefs, selected, meaning ?: "", sentence, sentenceT ?: "", currentSource)
                 if (becameStubborn) {
                     savedCache = null
                     toast("“$selected” virou palavra teimosa: salva para revisar")
@@ -560,7 +620,7 @@ class OverlayService : Service(), PanelView.Actions {
         val sentence = panelState.current() ?: return
         translator.translate(word) { meaning ->
             translator.translate(sentence) { t ->
-                vocab.save(word, meaning ?: "", sentence, t ?: "", lookups = prefs.lookups(word).coerceAtLeast(1))
+                vocab.save(word, meaning ?: "", sentence, t ?: "", lookups = prefs.lookups(word).coerceAtLeast(1), source = currentSource)
                 savedCache = null
                 WordWidget.refresh(this)
                 toast("Salva: $word")
@@ -639,7 +699,10 @@ class OverlayService : Service(), PanelView.Actions {
         val playing = wasPlaying
         closePanel(resume = false)
         pauseDetector.markOwnPause(SystemClock.elapsedRealtime())
-        if (!MediaControl.rewindAndPlay(this)) {
+        // Volta até o começo da frase (se o app viu quando ela apareceu); senão, 5 s.
+        val now = MediaControl.currentPosition(this)
+        val replayed = now != null && MediaControl.seekToAndPlay(this, ReplayCalc.target(panelState.current()?.let { sentenceStartPos[it] }, now))
+        if (!replayed && !MediaControl.rewindAndPlay(this)) {
             if (!BuildConfig.COMPLETO) toast("Voltar 5s só na versão completa do app")
             else if (!MediaControl.hasSessionAccess(this)) toast("Para voltar 5s, ative “Controlar o player” na tela inicial do app")
             else toast("Este player não deixa voltar 5s")
@@ -770,6 +833,9 @@ class OverlayService : Service(), PanelView.Actions {
             if (isNew) {
                 prefs.addStats(sentences = 1)
                 sessionStore.add(sentence)
+                wordStats.onSentenceSeen(sentence)
+                MediaControl.currentPosition(this)?.let { sentenceStartPos[sentence] = it }
+                refreshSource()
                 // Tradução pronta antes do toque.
                 val live = prefs.helpLevel == HelpLevel.LIVE_HINTS
                 translator.translate(sentence) { t ->
@@ -777,17 +843,23 @@ class OverlayService : Service(), PanelView.Actions {
                         showDual(t, top, bottom)
                     }
                 }
-                val hard = WordInsights.hardWords(sentence, commonWords())
-                if (live && hard.isEmpty()) hideDual()
+                // Dica ao vivo: expressões (lista offline) + palavras difíceis para VOCÊ (adaptativo).
+                val idioms = Idioms.find(sentence)
+                val idiomWords = idioms.flatMap { it.tokens }.toSet()
+                val hard = wordStats.hardWords(sentence, commonWords()).filter { it !in idiomWords }
+                val idiomLine = idioms.take(2).joinToString("  ·  ") { "${it.phrase} = ${it.meaning}" }
+                fun showLive(wordLine: String?) {
+                    if (!live || history.latest() != sentence || panelOpen) return
+                    val line = listOfNotNull(idiomLine.ifBlank { null }, wordLine).joinToString("  ·  ")
+                    lastLiveWords = hard
+                    if (line.isNotBlank()) showDual(line, top, bottom) else hideDual()
+                }
+                if (hard.isEmpty()) showLive(null)
                 val got = HashMap<String, String?>()
                 hard.forEach { w ->
                     translator.translate(w) { t ->
                         got[w] = t
-                        // Dica ao vivo: quando todas chegarem, mostra só as palavras difíceis traduzidas.
-                        if (live && got.size == hard.size && history.latest() == sentence && !panelOpen) {
-                            val line = WordInsights.liveHintLine(hard, got)
-                            if (line != null) showDual(line, top, bottom) else hideDual()
-                        }
+                        if (got.size == hard.size) showLive(WordInsights.liveHintLine(hard, got))
                     }
                 }
                 WordInsights.savedIn(sentence, savedWords()).firstOrNull()?.let { showBadge("★ $it") }
@@ -851,9 +923,13 @@ class OverlayService : Service(), PanelView.Actions {
                     }
                 }
                 MotionEvent.ACTION_UP -> {
+                    val held = e.eventTime - e.downTime
                     if (moved) {
                         prefs.dualOffsetX = dualParams.x
                         prefs.dualOffsetY = dualParams.y - dualAutoY
+                    } else if (held > 600 && prefs.helpLevel == HelpLevel.LIVE_HINTS && lastLiveWords.isNotEmpty()) {
+                        // Toque longo na dica ao vivo = "já sei" essas palavras.
+                        markLiveWordsKnown()
                     } else {
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastTap < 400) resetDualPosition() // toque duplo: volta ao automático
@@ -863,6 +939,17 @@ class OverlayService : Service(), PanelView.Actions {
             }
             true
         }
+    }
+
+    /** "Já sei" para as palavras da dica ao vivo atual (também usado pelos testes). */
+    fun markLiveWordsKnown() {
+        val words = lastLiveWords
+        if (words.isEmpty()) return
+        words.forEach { wordStats.markKnown(it) }
+        wordStats.flush()
+        hideDual()
+        toast("Ok! Não mostro mais: ${words.joinToString(", ")}")
+        lastLiveWords = emptyList()
     }
 
     /** Move a legenda dupla (também usado pelos testes) e guarda a posição. */

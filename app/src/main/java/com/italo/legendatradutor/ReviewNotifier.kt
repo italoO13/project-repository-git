@@ -81,6 +81,21 @@ object ReviewNotifier {
     }
 
     const val STREAK_ID = 22
+    const val EPISODE_ID = 23
+
+    /** Fim de um vídeo/episódio com palavras salvas: revisar só elas. */
+    fun episodeDone(context: Context, source: String, count: Int) {
+        val open = PendingIntent.getActivity(context, 201,
+            Intent(context, ReviewActivity::class.java).putExtra(ReviewActivity.EXTRA_SOURCE, source).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = base(context)
+            .setContentTitle("Revisar “$source”?")
+            .setContentText("Você salvou $count palavras nesse vídeo. 1 minuto de revisão?")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(EPISODE_ID, n)
+    }
 
     private fun channel(context: Context) {
         context.getSystemService(NotificationManager::class.java)
