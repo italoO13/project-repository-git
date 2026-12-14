@@ -318,6 +318,7 @@ class LegendaE2ETest {
             latch.await(60, TimeUnit.SECONDS)
         }
         onMain { helper.close() }
+        onMain { demo.speed = 0.15f } // cada frase fica ~23 s na tela
         waitUntil("legenda dupla da frase atual", 120_000) {
             val cur = demo.currentSubtitle()
             cur != null && service.dualText() != null && service.dualText() == translations[cur]
@@ -329,7 +330,7 @@ class LegendaE2ETest {
         screenshot("18_legenda_dupla_posicao")
         assertNotNull(dualBottom)
         assertTrue("a tradução deveria ficar acima da legenda (base $dualBottom, legenda $subTop)", dualBottom!! <= subTop + 4)
-        onMain { demo.setPlaying(true) }
+        onMain { demo.speed = 1f; demo.setPlaying(true) }
         onMain { service.setLevel(HelpLevel.HINTS_FIRST) }
         waitUntil("legenda dupla sumir", 5_000) { service.dualText() == null }
 

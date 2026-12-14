@@ -50,9 +50,11 @@ class DemoActivity : Activity() {
         private set
     @Volatile var playing = true
         private set
+    /** Velocidade do vídeo falso (1 = normal). Os testes usam mais devagar porque o OCR no emulador é lento. */
+    @Volatile var speed = 1f
     private val tick = object : Runnable {
         override fun run() {
-            if (playing) positionMs += 100
+            if (playing) positionMs += (100 * speed).toLong()
             render()
             handler.postDelayed(this, 100)
         }
