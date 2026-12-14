@@ -686,6 +686,11 @@ class OverlayService : Service(), PanelView.Actions {
         v.visibility = View.VISIBLE
     }
 
+    /** Parte de baixo da legenda dupla na tela (para testes). */
+    fun dualBottomOnScreen(): Int? = dual?.takeIf { it.visibility == View.VISIBLE }?.let { v ->
+        val xy = IntArray(2); v.getLocationOnScreen(xy); xy[1] + v.height
+    }
+
     /** Texto mostrado na legenda dupla (para testes). */
     fun dualText(): String? = dual?.takeIf { it.visibility == View.VISIBLE }?.text?.toString()
 

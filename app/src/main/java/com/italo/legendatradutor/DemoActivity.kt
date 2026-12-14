@@ -167,6 +167,9 @@ class DemoActivity : Activity() {
 
     fun currentSubtitle(): String? = DemoScript.subtitleAt(positionMs)
 
+    /** Posição da legenda na tela (para os testes conferirem onde a legenda dupla aparece). */
+    fun subtitleTopOnScreen(): Int { val xy = IntArray(2); subtitle.getLocationOnScreen(xy); return xy[1] }
+
     /** O que acontece quando você toca no vídeo. */
     fun userTogglePause() = setPlaying(!playing)
 

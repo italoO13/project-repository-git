@@ -308,6 +308,28 @@ class LegendaE2ETest {
         Thread.sleep(500)
         screenshot("17_legenda_dupla")
         Log.i(TAG, "legenda dupla: ${service.dualText()}")
+        // Confere que a legenda dupla mostra a tradução da frase ATUAL (com o vídeo tocando)
+        // e fica ACIMA da legenda em inglês.
+        val helper = mainValue { TranslatorHelper() }
+        val translations = HashMap<String, String>()
+        for (line in DemoScript.lines) {
+            val latch = CountDownLatch(1)
+            onMain { helper.translate(line.text) { r -> if (r != null) translations[line.text] = r; latch.countDown() } }
+            latch.await(60, TimeUnit.SECONDS)
+        }
+        onMain { helper.close() }
+        waitUntil("legenda dupla da frase atual", 120_000) {
+            val cur = demo.currentSubtitle()
+            cur != null && service.dualText() != null && service.dualText() == translations[cur]
+        }
+        onMain { demo.setPlaying(false) }
+        val dualBottom = mainValue { service.dualBottomOnScreen() }
+        val subTop = mainValue { demo.subtitleTopOnScreen() }
+        Log.i(TAG, "legenda dupla: base=$dualBottom legenda topo=$subTop")
+        screenshot("18_legenda_dupla_posicao")
+        assertNotNull(dualBottom)
+        assertTrue("a tradução deveria ficar acima da legenda (base $dualBottom, legenda $subTop)", dualBottom!! <= subTop + 4)
+        onMain { demo.setPlaying(true) }
         onMain { service.setLevel(HelpLevel.HINTS_FIRST) }
         waitUntil("legenda dupla sumir", 5_000) { service.dualText() == null }
 
