@@ -18,6 +18,12 @@ object AiPrompts {
         append(".")
     }
 
+    /** "Entender a frase" (volume + / toque longo): sentido + gramática + expressões, tudo junto e curto. */
+    fun understand(sentence: String): String =
+        "Frase de um vídeo em inglês: \"$sentence\"\n" +
+            "Em português, em até 6 linhas: 1) o sentido no contexto; 2) a gramática principal (tempo verbal, por que " +
+            "usou essas palavras), comparando com o português; 3) gírias, expressões ou phrasal verbs, se houver."
+
     fun simplify(sentence: String): String =
         "Rewrite this sentence in very simple English (A2 level), keeping the meaning. " +
             "Answer with ONLY the new sentence, nothing else.\nSentence: \"$sentence\""

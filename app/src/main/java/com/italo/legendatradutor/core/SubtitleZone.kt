@@ -70,6 +70,8 @@ object SubtitleSelector {
         val candidates = lines.mapNotNull { line ->
             val text = stripTimestamps(line.text)
             if (text.isEmpty() || looksLikeUi(text)) return@mapNotNull null
+            // Menus do app em português ("Idioma e legendas", "Velocidade"...) não são a legenda em inglês.
+            if (!LanguageGuess.probablyEnglish(text)) return@mapNotNull null
             if (line.centerY.toFloat() !in zoneTop..zoneBottom) return@mapNotNull null
             if (!crossesCenter(line, screenWidth)) return@mapNotNull null
             line.copy(text = text)

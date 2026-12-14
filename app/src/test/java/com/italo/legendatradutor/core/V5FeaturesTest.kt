@@ -130,3 +130,14 @@ class VocabSourceTest {
         assertEquals(listOf("d", "a"), g.last().second.map { it.word })
     }
 }
+
+class AutoResumeTest {
+    @Test fun `proporcional a frase entre 3 e 8 s`() {
+        assertEquals(3000, AutoResume.delayMs("Yes.", true))
+        assertEquals(2000L + 250 * 8, AutoResume.delayMs("I didn't think it would work at all", true))
+        assertEquals(8000, AutoResume.delayMs((1..60).joinToString(" ") { "word" }, true))
+        assertEquals(3000, AutoResume.delayMs(null, true))
+    }
+
+    @Test fun `fixo`() = assertEquals(5000, AutoResume.delayMs("qualquer frase", false, 5))
+}

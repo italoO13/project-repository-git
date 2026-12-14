@@ -52,29 +52,38 @@ class SubtitleAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
-    // ---- Atalho: segurar o volume − abre a tradução (toque curto continua baixando o volume).
-    private val gesture = VolumeGesture()
+    // ---- Atalhos (toque curto continua mudando o volume):
+    //  segurar volume − = traduzir rápido (volta sozinho);  segurar volume + = entender a frase (explicação).
+    private val downGesture = VolumeGesture()
+    private val upGesture = VolumeGesture()
     private val handler = Handler(Looper.getMainLooper())
-    private val holdCheck = Runnable { if (gesture.onTick(SystemClock.uptimeMillis()) == VolumeGesture.Action.TRANSLATE) translateNow() }
+    private val downHold = Runnable { if (downGesture.onTick(SystemClock.uptimeMillis()) == VolumeGesture.Action.TRANSLATE) fire(false) }
+    private val upHold = Runnable { if (upGesture.onTick(SystemClock.uptimeMillis()) == VolumeGesture.Action.TRANSLATE) fire(true) }
 
     override fun onKeyEvent(event: KeyEvent): Boolean = handleVolume(event)
 
     /** Público para os testes. Devolve true se o app "pegou" a tecla. */
     fun handleVolume(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false
+        val isUp = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_DOWN -> false
+            KeyEvent.KEYCODE_VOLUME_UP -> true
+            else -> return false
+        }
         val svc = OverlayService.instance ?: return false
         if (!Prefs(this).volumeShortcut || !svc.bubbleVisible()) return false
+        val gesture = if (isUp) upGesture else downGesture
+        val hold = if (isUp) upHold else downHold
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
-                if (gesture.onDown(event.eventTime, event.repeatCount) == VolumeGesture.Action.TRANSLATE) translateNow()
-                if (event.repeatCount == 0) { handler.removeCallbacks(holdCheck); handler.postDelayed(holdCheck, 600) }
+                if (gesture.onDown(event.eventTime, event.repeatCount) == VolumeGesture.Action.TRANSLATE) fire(isUp)
+                if (event.repeatCount == 0) { handler.removeCallbacks(hold); handler.postDelayed(hold, 600) }
             }
             KeyEvent.ACTION_UP -> {
-                handler.removeCallbacks(holdCheck)
+                handler.removeCallbacks(hold)
                 when (gesture.onUp(event.eventTime)) {
-                    VolumeGesture.Action.LOWER_VOLUME -> getSystemService(AudioManager::class.java)
-                        .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
-                    VolumeGesture.Action.TRANSLATE -> translateNow()
+                    VolumeGesture.Action.LOWER_VOLUME -> getSystemService(AudioManager::class.java).adjustStreamVolume(
+                        AudioManager.STREAM_MUSIC, if (isUp) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                    VolumeGesture.Action.TRANSLATE -> fire(isUp)
                     VolumeGesture.Action.NONE -> {}
                 }
             }
@@ -82,7 +91,11 @@ class SubtitleAccessibilityService : AccessibilityService() {
         return true
     }
 
-    private fun translateNow() { OverlayService.instance?.tapBubble() }
+    private fun fire(explain: Boolean) {
+        val svc = OverlayService.instance ?: return
+        svc.buzz()
+        if (explain) svc.explainGesture() else svc.tapBubble()
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Lê só quando alguém precisar (painel/memória); aqui só marca que a tela mudou.
@@ -116,10 +129,17 @@ class SubtitleAccessibilityService : AccessibilityService() {
         return p == "com.google.android.as" || p.contains("aiasst") || p.contains("caption") || p.contains("subtitle")
     }
 
-    private fun collect(node: AccessibilityNodeInfo, out: MutableList<OcrLine>, depth: Int) {
+    private fun collect(node: AccessibilityNodeInfo, out: MutableList<OcrLine>, depth: Int, insideButton: Boolean = false) {
         if (depth > 40 || out.size > 400) return
+        // Botões e menus do player nunca são a legenda. Só conta como botão o que é clicável E pequeno:
+        // a área inteira do vídeo costuma ser "clicável" (mostra os controles) e a legenda fica dentro dela.
+        val bounds = Rect().also { node.getBoundsInScreen(it) }
+        val screenH = resources.displayMetrics.heightPixels.coerceAtLeast(1)
+        val small = bounds.height() < screenH * 0.2
+        val button = insideButton || (small && (node.isClickable || node.isCheckable)) ||
+            node.className?.toString()?.let { it.endsWith("Button") } == true
         val text = node.text?.toString()?.trim().orEmpty().ifEmpty { node.contentDescription?.toString()?.trim().orEmpty() }
-        if (text.isNotEmpty() && node.isVisibleToUser) {
+        if (text.isNotEmpty() && node.isVisibleToUser && !button) {
             val r = Rect()
             node.getBoundsInScreen(r)
             if (r.width() > 0 && r.height() > 0) {
@@ -131,7 +151,7 @@ class SubtitleAccessibilityService : AccessibilityService() {
         }
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            collect(child, out, depth + 1)
+            collect(child, out, depth + 1, button)
         }
     }
 }

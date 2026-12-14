@@ -67,4 +67,18 @@ class CaptionLookTest {
         val picked = SubtitleSelector.select(listOf(sub, chap), lw, lh, SubtitleZone.DEFAULT_LANDSCAPE) { CaptionLook.score(it, l, lw, lh) }
         assertEquals(listOf(sub.text), picked.map { it.text })
     }
+
+    @Test
+    fun `menus da netflix em portugues nao sao legenda`() {
+        assertTrue(!LanguageGuess.probablyEnglish("Idioma e legendas O Velocidade Episódios"))
+        assertTrue(!LanguageGuess.probablyEnglish("Próximo episódio"))
+        assertTrue(LanguageGuess.probablyEnglish("We should catch up sometime next week."))
+        assertTrue(LanguageGuess.probablyEnglish("Hang in there"))
+        assertTrue(LanguageGuess.probablyEnglish("Jonas, wait!"))
+        val w = 2400; val h = 1080
+        val menu = OcrLine("Idioma e legendas   Velocidade   Episódios", 700, 900, 1700, 960)
+        val sub = OcrLine("Where are you going?", 900, 780, 1500, 840)
+        assertEquals(listOf("Where are you going?"), SubtitleSelector.select(listOf(sub, menu), w, h, SubtitleZone.DEFAULT_LANDSCAPE).map { it.text })
+        assertTrue(SubtitleSelector.select(listOf(menu), w, h, SubtitleZone.DEFAULT_LANDSCAPE).isEmpty())
+    }
 }

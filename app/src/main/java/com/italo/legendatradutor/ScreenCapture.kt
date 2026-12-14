@@ -32,37 +32,42 @@ class ScreenCapture(
     private var width = 0
     private var height = 0
 
+    /**
+     * Tela virtual QUADRADA e fixa (lado [SIDE]): o Android encaixa nela a tela em pé ou deitada,
+     * com faixas pretas. Assim nunca é preciso redimensionar ao girar (redimensionar deixava o
+     * espelhamento com a orientação antiga e a imagem deformada). Na hora de ler, recorta só o conteúdo.
+     */
     fun start() {
         // Android 14+: o callback precisa ser registrado antes de criar a tela virtual.
         projection.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() = onStopped()
         }, handler)
         val m = metrics()
-        val r = newReader(m.widthPixels, m.heightPixels)
+        val side = minOf(SIDE, maxOf(m.widthPixels, m.heightPixels))
+        val r = newReader(side, side)
         reader = r
         display = projection.createVirtualDisplay(
-            "legenda-tradutor", m.widthPixels, m.heightPixels, m.densityDpi,
+            "legenda-tradutor", side, side, m.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, r.surface, null, handler,
         )
     }
 
-    /** Chamado quando o celular gira: recria o leitor no tamanho novo. */
-    fun onDisplayChanged() {
-        val m = metrics()
-        if (m.widthPixels == width && m.heightPixels == height) return
-        val old = reader
-        synchronized(lock) { latest?.close(); latest = null }
-        val r = newReader(m.widthPixels, m.heightPixels)
-        reader = r
-        display?.resize(m.widthPixels, m.heightPixels, m.densityDpi)
-        display?.surface = r.surface
-        old?.close()
-    }
+    /** Nada a fazer ao girar: a tela virtual quadrada já comporta as duas orientações. */
+    fun onDisplayChanged() {}
 
-    /** Último quadro da tela, ou null se ainda não chegou nenhum. */
+    /**
+     * Último quadro, já recortado para a área com conteúdo (proporção da tela atual).
+     * Tamanho: lado maior = [SIDE] (ou o tamanho real da tela, se menor).
+     */
     fun snapshot(): Bitmap? = synchronized(lock) {
         val image = latest ?: return null
-        try { toBitmap(image) } catch (e: Exception) { null }
+        try {
+            val full = toBitmap(image)
+            val m = metrics()
+            val content = contentRect(full.width, full.height, m.widthPixels, m.heightPixels)
+            if (content.width() == full.width && content.height() == full.height) full
+            else Bitmap.createBitmap(full, content.left, content.top, content.width(), content.height()).also { full.recycle() }
+        } catch (e: Exception) { null }
     }
 
     fun stop() {
@@ -73,6 +78,14 @@ class ScreenCapture(
         reader = null
         try { projection.stop() } catch (_: Exception) {}
         thread.quitSafely()
+    }
+
+    companion object {
+        const val SIDE = 1600
+
+        fun contentRect(frameW: Int, frameH: Int, screenW: Int, screenH: Int): android.graphics.Rect =
+            com.italo.legendatradutor.core.OverlayMath.letterboxContent(frameW, frameH, screenW, screenH)
+                .let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
     }
 
     private fun newReader(w: Int, h: Int): ImageReader {

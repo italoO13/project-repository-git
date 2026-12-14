@@ -66,6 +66,20 @@ class Prefs(context: Context) {
         get() = sp.getInt("dual_dy", 0)
         set(value) = sp.edit().putInt("dual_dy", value).apply()
 
+    /** "Traduzir rápido" volta a tocar sozinho. */
+    var autoResume: Boolean
+        get() = sp.getBoolean("auto_resume", true)
+        set(value) = sp.edit().putBoolean("auto_resume", value).apply()
+
+    /** Tempo proporcional à frase (true) ou fixo. */
+    var autoResumeProportional: Boolean
+        get() = sp.getBoolean("auto_resume_prop", true)
+        set(value) = sp.edit().putBoolean("auto_resume_prop", value).apply()
+
+    var autoResumeSeconds: Int
+        get() = sp.getInt("auto_resume_secs", 5)
+        set(value) = sp.edit().putInt("auto_resume_secs", value).apply()
+
     /** Versão completa: segurar volume − abre a tradução. */
     var volumeShortcut: Boolean
         get() = sp.getBoolean("volume_shortcut", true)

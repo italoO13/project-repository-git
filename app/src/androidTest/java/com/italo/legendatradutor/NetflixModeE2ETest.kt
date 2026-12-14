@@ -122,6 +122,14 @@ class NetflixModeE2ETest {
         screenshot("51_atalho_volume")
         d = volDown(); Thread.sleep(900); volUp(d)
         waitUntil("volume segurado de novo fecha", 10_000) { !service.panelOpen }
+        // Segurar volume + = entender a frase (painel completo com explicação).
+        fun volUpKey(action: Int, down: Long) { val t = android.os.SystemClock.uptimeMillis(); inst.runOnMainSync { svcAcc.handleVolume(android.view.KeyEvent(down, t, action, android.view.KeyEvent.KEYCODE_VOLUME_UP, 0)) } }
+        Thread.sleep(1500)
+        val u = android.os.SystemClock.uptimeMillis(); volUpKey(android.view.KeyEvent.ACTION_DOWN, u); Thread.sleep(900); volUpKey(android.view.KeyEvent.ACTION_UP, u)
+        waitUntil("volume + segurado abre a explicação", 90_000) { service.panelOpen && service.panelExpanded }
+        screenshot("52_atalho_volume_mais")
+        inst.runOnMainSync { service.onContinue() }
+        waitUntil("fechar explicação", 10_000) { !service.panelOpen }
         val audio = ctx.getSystemService(android.media.AudioManager::class.java)
         audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) / 2, 0)
         val volBefore = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)

@@ -89,3 +89,16 @@ class VolumeGesture(private val holdMs: Long = 550) {
         return action
     }
 }
+
+/** "Traduzir rápido": quanto tempo o cartão fica antes de o vídeo voltar sozinho. */
+object AutoResume {
+    const val MIN_MS = 3000L
+    const val MAX_MS = 8000L
+
+    /** Proporcional à frase: 2 s + 250 ms por palavra, entre 3 e 8 s. Ou fixo em [fixedSeconds]. */
+    fun delayMs(sentence: String?, proportional: Boolean, fixedSeconds: Int = 5): Long {
+        if (!proportional) return fixedSeconds.coerceIn(1, 30) * 1000L
+        val words = sentence?.let { Tokenizer.words(it).size } ?: 0
+        return (2000L + 250L * words).coerceIn(MIN_MS, MAX_MS)
+    }
+}

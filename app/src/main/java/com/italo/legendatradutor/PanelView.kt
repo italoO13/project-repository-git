@@ -65,6 +65,8 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         fun onAsk(question: String)
         /** Abre a caixinha para escrever/falar uma pergunta. */
         fun onAskCustom()
+        /** Você tocou no cartão: para a volta automática. */
+        fun onUserInteraction() {}
     }
 
     /** Cartão rápido (só a tradução) ou painel completo. */
@@ -121,6 +123,14 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     private lateinit var row1Scroll: View
     private lateinit var row2: View
     private lateinit var quickRow: View
+    /** Barrinha da volta automática (encolhe até o vídeo voltar). */
+    private val countdown = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+        max = 1000; progress = 0; visibility = View.GONE
+        progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2FBF71"))
+    }
+    private var countdownAnim: android.animation.ValueAnimator? = null
+    /** true enquanto a contagem está rodando (para testes). */
+    val countingDown get() = countdown.visibility == View.VISIBLE
 
     // Para os testes e para não aplicar tradução velha numa frase nova.
     var shownSentence: String? = null
@@ -151,6 +161,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         }
         fun gap(v: View, top: Int = 6) = column.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(top) })
 
+        column.addView(countdown, LinearLayout.LayoutParams(-1, context.dp(3)).apply { bottomMargin = context.dp(4) })
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(header, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(levelButton)
@@ -420,6 +431,27 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             shadowView.text = sp
         }
         shadowView.visibility = if (shownShadow.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    fun startCountdown(ms: Long) {
+        countdownAnim?.cancel()
+        countdown.visibility = View.VISIBLE
+        countdownAnim = android.animation.ValueAnimator.ofInt(1000, 0).apply {
+            duration = ms
+            addUpdateListener { countdown.progress = it.animatedValue as Int }
+            start()
+        }
+    }
+
+    fun stopCountdown() {
+        countdownAnim?.cancel(); countdownAnim = null
+        countdown.visibility = View.GONE
+    }
+
+    /** Qualquer toque no cartão = você quer mais tempo: a volta automática para. */
+    override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && countingDown) actions.onUserInteraction()
+        return super.onInterceptTouchEvent(ev)
     }
 
     fun buttonsForTest(): Map<String, Button> = mapOf(

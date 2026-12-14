@@ -66,6 +66,8 @@ class LegendaE2ETest {
         @BeforeClass
         fun grantEverything() {
             shell("settings put global hide_error_dialogs 1")
+            // Os testes antigos precisam do painel aberto por mais tempo: a volta automática tem teste próprio.
+            Prefs(ctx).autoResume = false
             androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags =
                 android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
             shell("appops set $pkg SYSTEM_ALERT_WINDOW allow")

@@ -27,6 +27,20 @@ object OverlayMath {
     fun dualWithOffset(autoY: Int, offsetY: Int, dualHeight: Int, screenHeight: Int): Int =
         (autoY + offsetY).coerceIn(0, (screenHeight - dualHeight).coerceAtLeast(0))
 
+    /**
+     * A captura usa uma tela virtual quadrada: a tela real (em pé ou deitada) aparece centralizada,
+     * com faixas pretas. Devolve onde está o conteúdo dentro do quadro.
+     */
+    fun letterboxContent(frameW: Int, frameH: Int, screenW: Int, screenH: Int): IntRect {
+        if (screenW <= 0 || screenH <= 0) return IntRect(0, 0, frameW, frameH)
+        val scale = minOf(frameW.toFloat() / screenW, frameH.toFloat() / screenH)
+        val cw = (screenW * scale).toInt().coerceIn(1, frameW)
+        val ch = (screenH * scale).toInt().coerceIn(1, frameH)
+        val x = (frameW - cw) / 2
+        val y = (frameH - ch) / 2
+        return IntRect(x, y, x + cw, y + ch)
+    }
+
     /** Depois de arrastar, o botão gruda na borda mais próxima. Devolve o x final. */
     fun snapX(x: Int, viewWidth: Int, screenWidth: Int, margin: Int): Int =
         if (x + viewWidth / 2 < screenWidth / 2) margin else screenWidth - viewWidth - margin

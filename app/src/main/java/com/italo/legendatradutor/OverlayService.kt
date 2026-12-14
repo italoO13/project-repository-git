@@ -27,6 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.italo.legendatradutor.core.AiPrompts
 import com.italo.legendatradutor.core.AppMatcher
+import com.italo.legendatradutor.core.AutoResume
 import com.italo.legendatradutor.core.AudioActivityTracker
 import com.italo.legendatradutor.core.FrameCheck
 import com.italo.legendatradutor.core.SubtitleSelector
@@ -124,6 +125,12 @@ class OverlayService : Service(), PanelView.Actions {
         private set
     private var panelParams: WindowManager.LayoutParams? = null
     private var preAccessibility: String? = null
+
+    /** Como o painel foi aberto: tradução rápida (volta sozinho) ou "entender a frase" (explicação). */
+    enum class OpenMode { QUICK, EXPLAIN }
+    private var openMode = OpenMode.QUICK
+    private var openedByGesture = false
+    private val autoResumeRunnable = Runnable { if (panelOpen) closePanel(resume = true) }
 
     /** Para testes: o último resultado lido quando o painel abriu. */
     @Volatile var lastPanelReadNow = false
@@ -260,23 +267,28 @@ class OverlayService : Service(), PanelView.Actions {
             elevation = dp(6).toFloat()
         }
         setBubbleStyle(b, BubbleStyle.IDLE)
-        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var dragging = false
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var dragging = false; var longPressed = false
+        val longPress = Runnable { if (!dragging) { longPressed = true; buzz(); explainGesture() } }
         b.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = e.rawX; downY = e.rawY; startX = bubbleParams.x; startY = bubbleParams.y; dragging = false
+                    downX = e.rawX; downY = e.rawY; startX = bubbleParams.x; startY = bubbleParams.y; dragging = false; longPressed = false
                     v.alpha = 1f
+                    main.postDelayed(longPress, 550) // toque longo = entender a frase
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - downX; val dy = e.rawY - downY
-                    if (!dragging && (dx * dx + dy * dy) > dp(10) * dp(10)) dragging = true
+                    if (!dragging && (dx * dx + dy * dy) > dp(10) * dp(10)) { dragging = true; main.removeCallbacks(longPress) }
                     if (dragging) {
                         bubbleParams.x = (startX + dx).toInt(); bubbleParams.y = (startY + dy).toInt()
                         safeUpdate(v, bubbleParams)
                     }
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragging) {
+                    main.removeCallbacks(longPress)
+                    if (longPressed) {
+                        // já abriu "entender a frase"
+                    } else if (dragging) {
                         bubbleParams.x = OverlayMath.snapX(bubbleParams.x, v.width, resources.displayMetrics.widthPixels, dp(4))
                         safeUpdate(v, bubbleParams)
                         prefs.bubbleX = bubbleParams.x; prefs.bubbleY = bubbleParams.y
@@ -322,16 +334,42 @@ class OverlayService : Service(), PanelView.Actions {
         if (!visible) { hideDual(); if (panelOpen) closePanel(resume = false) }
     }
 
-    /** Toque no botão (também usado pelos testes). */
+    /** Toque no botão = traduzir rápido (também usado pelos testes e pelo volume −). */
     fun tapBubble() {
-        if (panelOpen) closePanel(resume = true) else openPanel(userPausedItself = false)
+        if (panelOpen) closePanel(resume = true) else openPanel(userPausedItself = false, mode = OpenMode.QUICK)
     }
+
+    /** Toque longo no botão / volume + segurado = entender a frase (explicação, sem volta automática). */
+    fun explainGesture() {
+        if (panelOpen) closePanel(resume = true) else openPanel(userPausedItself = false, mode = OpenMode.EXPLAIN)
+    }
+
+    /** Vibração curta: você sabe que o atalho funcionou sem olhar. */
+    fun buzz() {
+        try {
+            val v = if (Build.VERSION.SDK_INT >= 31) getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+            else @Suppress("DEPRECATION") getSystemService(android.os.Vibrator::class.java)
+            v?.vibrate(android.os.VibrationEffect.createOneShot(30, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+        } catch (_: Exception) {}
+    }
+
+    private fun cancelAutoResume() {
+        main.removeCallbacks(autoResumeRunnable)
+        panel?.stopCountdown()
+    }
+
+    override fun onUserInteraction() = cancelAutoResume()
+
+    /** Para testes: a volta automática está contando? */
+    fun autoResumePending() = panel?.countingDown == true
 
     // ------------------------------------------------------------------ painel
 
-    private fun openPanel(userPausedItself: Boolean) {
+    private fun openPanel(userPausedItself: Boolean, mode: OpenMode = OpenMode.QUICK) {
         if (panelOpen || opening) return
         opening = true
+        openMode = mode
+        openedByGesture = !userPausedItself
         bubble?.alpha = 1f
         bubble?.let { setBubbleStyle(it, BubbleStyle.LOADING) }
         // Lê o quadro de ANTES da pausa: depois de pausar, o YouTube mostra os controles
@@ -387,11 +425,13 @@ class OverlayService : Service(), PanelView.Actions {
                 main.postDelayed({ readForPanel(capture?.snapshot(), preferMemory = false, retried = true) }, 350)
                 return@read
             }
-            // Ainda nada: usa a última frase lida enquanto tocava, se for recente.
-            if (sentence.isEmpty() && SystemClock.elapsedRealtime() - lastMemoryAt < 6000) {
-                history.latest()?.let { sentence = it; lastSource = "memória" }
+            // Ainda nada (ex.: só os menus do player na tela): usa a última frase lida enquanto tocava,
+            // avisando que a legenda já tinha sumido.
+            var fromMemoryFallback = false
+            if (sentence.isEmpty() && SystemClock.elapsedRealtime() - lastMemoryAt < 20_000) {
+                history.latest()?.let { sentence = it; lastSource = "memória"; fromMemoryFallback = true }
             }
-            val readNow = sentence.isNotEmpty()
+            val readNow = sentence.isNotEmpty() && !fromMemoryFallback
             if (readNow && history.add(sentence)) { prefs.addStats(sentences = 1); sessionStore.add(sentence) }
             if (reading != null) Diagnostics.save(this, bmp, zone, reading.lines, result?.selected.orEmpty(),
                 sentence + if (lastSource == "acessibilidade") "  (lida pela acessibilidade)" else "")
@@ -449,7 +489,7 @@ class OverlayService : Service(), PanelView.Actions {
         // Letra de música (Spotify...): a tela inteira é letra, então abre direto em "texto da tela".
         val fg = if (ForegroundApp.hasAccess(this)) ForegroundApp.current(this) else null
         if (AppMatcher.isMusic(fg) && lastScreenBlocks.isNotEmpty()) panelState.showScreenText(lastScreenBlocks)
-        panelExpanded = !prefs.quickCard
+        panelExpanded = !prefs.quickCard || openMode == OpenMode.EXPLAIN
         val view = panel ?: PanelView(this, this).also { p ->
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
@@ -463,6 +503,19 @@ class OverlayService : Service(), PanelView.Actions {
         }
         placePanel(view)
         view.render(panelState, note)
+        val sentence = panelState.current()
+        if (openMode == OpenMode.EXPLAIN && sentence != null) {
+            // "Entender a frase": tradução + explicação (IA) já abertas.
+            panelState.reveal(); view.render(panelState, note)
+            if (llm.isReady()) runAi("💡", AiPrompts.understand(sentence))
+            else view.setAi("💡 Sem a IA no celular: veja a tradução, as expressões e os falsos amigos acima. " +
+                "Baixe a IA na tela inicial para a explicação de gramática.", append = false)
+        } else if (openedByGesture && prefs.autoResume && sentence != null) {
+            // "Traduzir rápido": volta a tocar sozinho (tempo proporcional à frase), a não ser que você toque no cartão.
+            val delay = AutoResume.delayMs(sentence, prefs.autoResumeProportional, prefs.autoResumeSeconds)
+            view.startCountdown(delay)
+            main.postDelayed(autoResumeRunnable, delay)
+        }
         bubble?.let { setBubbleStyle(it, BubbleStyle.OPEN) }
     }
 
@@ -534,6 +587,7 @@ class OverlayService : Service(), PanelView.Actions {
     }
 
     fun closePanel(resume: Boolean) {
+        main.removeCallbacks(autoResumeRunnable)
         llm.cancel()
         listener.stop()
         speaker.stop()
@@ -551,7 +605,8 @@ class OverlayService : Service(), PanelView.Actions {
         wasPlaying = false
     }
 
-    private fun rerender() { panel?.render(panelState) }
+    /** Redesenha depois de uma ação sua no painel (o que também para a volta automática). */
+    private fun rerender() { cancelAutoResume(); panel?.render(panelState) }
 
     // ---- PanelView.Actions
     override fun translate(text: String, onResult: (String?) -> Unit) = translator.translate(text, onResult)
@@ -801,9 +856,11 @@ class OverlayService : Service(), PanelView.Actions {
     private fun readInBackground(tired: Boolean) {
         val full = capture?.snapshot() ?: return
         memoryInFlight = true
-        val scale = 0.5f
-        val small = Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true)
+        // Metade do quadro (que já vem reduzido): a leitura contínua fica leve.
+        val small = Bitmap.createScaledBitmap(full, (full.width * 0.5f).toInt(), (full.height * 0.5f).toInt(), true)
         if (small != full) full.recycle()
+        // Escala entre a imagem lida e a tela de verdade (para posições na tela).
+        val scale = small.width.toFloat() / screenSize().first.coerceAtLeast(1)
         val landscape = small.width > small.height
         ocr.read(small) { reading ->
             memoryInFlight = false

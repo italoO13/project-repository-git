@@ -27,6 +27,13 @@ class OverlaysTest {
     }
 
     @Test
+    fun `recorte do quadro quadrado - em pe e deitado`() {
+        assertEquals(IntRect(440, 0, 1160, 1600), OverlayMath.letterboxContent(1600, 1600, 1080, 2400))
+        assertEquals(IntRect(0, 440, 1600, 1160), OverlayMath.letterboxContent(1600, 1600, 2400, 1080))
+        assertEquals(IntRect(0, 0, 1600, 1600), OverlayMath.letterboxContent(1600, 1600, 0, 0))
+    }
+
+    @Test
     fun `botao gruda na borda mais proxima`() {
         assertEquals(8, OverlayMath.snapX(100, 120, 1080, 8))
         assertEquals(1080 - 120 - 8, OverlayMath.snapX(700, 120, 1080, 8))

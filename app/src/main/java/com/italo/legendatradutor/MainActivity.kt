@@ -177,7 +177,12 @@ class MainActivity : Activity() {
         divider(card)
         switchRow(card, "Toque rápido", "Só um cartão com a tradução, fora do vídeo. “⤢ Mais” abre o resto.", prefs.quickCard) { prefs.quickCard = it }
         switchRow(card, "Pausou, traduziu", "Ao pausar o vídeo no próprio player, a tradução abre sozinha.", prefs.autoOpenOnPause) { prefs.autoOpenOnPause = it }
-        if (BuildConfig.COMPLETO) switchRow(card, "Segurar volume − para traduzir", "Sem procurar o botão: segure o volume − (toque curto continua baixando o volume). Usa a acessibilidade.", prefs.volumeShortcut) { prefs.volumeShortcut = it }
+        if (BuildConfig.COMPLETO) switchRow(card, "Atalhos no volume",
+            "Segure volume − = traduzir rápido · segure volume + = entender a frase (explicação). Toque curto continua mudando o volume.",
+            prefs.volumeShortcut) { prefs.volumeShortcut = it }
+        card.addView(text("No botão EN: toque = traduzir rápido · toque longo = entender a frase.", 12f, C.muted), lp(top = 8))
+        switchRow(card, "Voltar a tocar sozinho", "Depois de traduzir rápido, o vídeo continua sozinho. Tocar no cartão para a contagem.", prefs.autoResume) { prefs.autoResume = it }
+        switchRow(card, "Tempo proporcional à frase", "Frase curta volta rápido; longa dá mais tempo (3 a 8 s). Desligado = 5 s fixos.", prefs.autoResumeProportional) { prefs.autoResumeProportional = it }
         switchRow(card, "Ler a legenda o tempo todo", "Guarda as últimas frases e deixa a tradução pronta antes do toque.", prefs.continuousMemory) { prefs.continuousMemory = it }
         divider(card)
         card.addView(text("Legenda dupla (modo cansado): arraste para onde quiser; dois toques nela voltam ao automático.", 12f, C.muted))
