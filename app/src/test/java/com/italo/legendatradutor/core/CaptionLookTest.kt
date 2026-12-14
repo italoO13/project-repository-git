@@ -39,6 +39,8 @@ class CaptionLookTest {
     fun `tira o relogio do texto`() {
         assertEquals("The year of experiments", SubtitleSelector.stripTimestamps("0:59 / 17:42 The year of experiments"))
         assertEquals("Hello", SubtitleSelector.stripTimestamps("Hello 1:02:33"))
+        assertEquals("The year of experiments", SubtitleSelector.stripTimestamps("O-51 / 17.42 The year of experiments"))
+        assertEquals("I was there at 10 am", SubtitleSelector.stripTimestamps("I was there at 10 am"))
     }
 
     @Test

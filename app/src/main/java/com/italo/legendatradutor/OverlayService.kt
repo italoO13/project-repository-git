@@ -450,7 +450,8 @@ class OverlayService : Service(), PanelView.Actions {
         val landscape = w > h
         view.compact = !panelExpanded
         if (!landscape) {
-            val videoBottom = (prefs.zone(false, w, h).end * h).toInt()
+            // O vídeo do YouTube em pé fica logo abaixo da barra de status, com altura = largura × 9/16.
+            val videoBottom = maxOf((prefs.zone(false, w, h).end * h).toInt(), statusBarHeight() + w * 9 / 16 + dp(4))
             params.gravity = Gravity.TOP or Gravity.START
             params.x = 0
             params.y = videoBottom + dp(4)
@@ -476,6 +477,12 @@ class OverlayService : Service(), PanelView.Actions {
             view.setPadding(0, 0, 0, 0)
         }
         safeUpdate(view, params)
+    }
+
+    @SuppressLint("InternalInsetResource", "DiscouragedApi")
+    private fun statusBarHeight(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else dp(28)
     }
 
     /** Posição do cartão/painel na tela (para testes): esquerda, topo, direita, base. */

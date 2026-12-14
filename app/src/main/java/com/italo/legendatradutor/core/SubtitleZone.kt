@@ -28,12 +28,15 @@ data class SubtitleZone(val start: Float, val end: Float) {
 object SubtitleSelector {
 
     private val timestampAnywhere = Regex("""\d{1,2}:\d{2}(:\d{2})?(\s*/\s*\d{1,2}:\d{2}(:\d{2})?)?""")
+    /** Relógio mal lido pelo OCR ("O-51", "0.51 / 17.42"): começo da linha com dígitos e separador. */
+    private val garbledTimestampStart = Regex("""^[0-9Oo]{1,2}\s?[:\-.]\s?[0-9Oo]{2}(\s*/\s*[0-9Oo]{1,2}\s?[:\-.]\s?[0-9Oo]{2})?\s+""")
     private val letters = Regex("""[A-Za-z]""")
     /** Botões/selos do player que não são legenda. */
     private val uiBadges = setOf("cc", "hd", "4k", "8k", "ad", "on", "off", "live", "auto", "skip", "1x", "2x")
 
     /** Tira o relógio do player ("1:32 / 17:42") do texto da linha. */
-    fun stripTimestamps(text: String): String = timestampAnywhere.replace(text, " ").replace(Regex("\\s+"), " ").trim()
+    fun stripTimestamps(text: String): String =
+        garbledTimestampStart.replace(timestampAnywhere.replace(text, " ").trim(), "").replace(Regex("\\s+"), " ").trim()
 
     /** true se a linha parece botão ou selo do player, e não legenda. */
     fun looksLikeUi(text: String): Boolean {

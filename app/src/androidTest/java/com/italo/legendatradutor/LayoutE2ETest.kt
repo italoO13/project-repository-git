@@ -64,8 +64,13 @@ class LayoutE2ETest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             .putExtra(DemoActivity.EXTRA_START_MS, DemoScript.lines[3].startMs + 200)
             .putExtra(DemoActivity.EXTRA_LANDSCAPE, true))
-        waitUntil("demo deitado", 10_000) { DemoActivity.instance != null }
-        Thread.sleep(3000) // recria ao girar
+        // Ao girar, a tela do demo é recriada: espera a instância NOVA, já deitada e tocando.
+        waitUntil("demo deitado", 20_000) {
+            DemoActivity.instance?.let { d ->
+                !d.isFinishing && !d.isDestroyed && d.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && d.playing
+            } == true
+        }
+        Thread.sleep(1500)
         val demo = DemoActivity.instance!!
         waitUntil("legenda recém-aparecida", 30_000) {
             val pos = demo.positionMs % DemoScript.durationMs

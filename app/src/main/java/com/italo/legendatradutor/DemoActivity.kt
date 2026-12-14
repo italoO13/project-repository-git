@@ -230,7 +230,14 @@ class DemoActivity : Activity() {
 
     private fun render() {
         if (::controls.isInitialized) {
-            controls.visibility = if (!playing && showControls) View.VISIBLE else View.GONE
+            val show = !playing && showControls
+            controls.visibility = if (show) View.VISIBLE else View.GONE
+            // Como no YouTube: com os controles na tela, a legenda sobe para não ficar embaixo deles.
+            (subtitle.layoutParams as FrameLayout.LayoutParams).let { lp ->
+                val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val want = dp(if (show) 46 else if (landscape) 28 else 14)
+                if (lp.bottomMargin != want) { lp.bottomMargin = want; subtitle.layoutParams = lp }
+            }
             val t = (positionMs % DemoScript.durationMs) / 1000
             timeLabel.text = "%d:%02d / 17:42".format(t / 60, t % 60)
         }
