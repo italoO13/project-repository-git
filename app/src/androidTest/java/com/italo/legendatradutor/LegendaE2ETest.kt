@@ -58,6 +58,8 @@ class LegendaE2ETest {
             if (now - lastDismissCheck < 5000) return
             lastDismissCheck = now
             try {
+                // Não espera a tela "ficar parada" (o vídeo falso redesenha sem parar e isso gastava ~10 s).
+                androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 300
                 UiDevice.getInstance(inst).findObject(By.text(Pattern.compile("(?i)^(wait|aguardar)$")))?.click()
             } catch (_: Throwable) {}
         }
@@ -109,6 +111,7 @@ class LegendaE2ETest {
             dismissSystemDialogs()
             Thread.sleep(200)
         }
+        if (mainValue(cond)) return  // última conferida: a busca de diálogos pode ter gasto o tempo
         screenshot("FAIL_" + what.replace(Regex("[^A-Za-z0-9]+"), "_").take(40))
         throw AssertionError("Tempo esgotado esperando: $what")
     }

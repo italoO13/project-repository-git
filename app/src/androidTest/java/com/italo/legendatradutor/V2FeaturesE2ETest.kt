@@ -36,6 +36,7 @@ class V2FeaturesE2ETest {
     private fun waitUntil(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) { if (mainValue(cond)) return; LegendaE2ETest.dismissSystemDialogs(); Thread.sleep(200) }
+        if (mainValue(cond)) return  // última conferida: a busca de diálogos pode ter gasto o tempo
         screenshot("FAIL_v2_" + what.replace(Regex("[^A-Za-z0-9]+"), "_").take(40))
         throw AssertionError("Tempo esgotado esperando: $what")
     }
