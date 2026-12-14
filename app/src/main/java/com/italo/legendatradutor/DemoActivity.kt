@@ -44,6 +44,8 @@ class DemoActivity : Activity() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    /** Áudio silencioso: para o Android o demo "toca som" como um vídeo de verdade (testa a pausa pelo áudio). */
+    private var silence: android.media.AudioTrack? = null
     private lateinit var session: MediaSession
     private lateinit var subtitle: TextView
     private lateinit var status: TextView
@@ -104,6 +106,7 @@ class DemoActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
         else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(receiver, filter)
         instance = this
+        startSilence()
         publishState()
         handler.post(tick)
     }
@@ -119,6 +122,8 @@ class DemoActivity : Activity() {
         unregisterReceiver(receiver)
         session.isActive = false
         session.release()
+        silence?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
+        silence = null
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -203,7 +208,29 @@ class DemoActivity : Activity() {
     /** O que acontece quando você toca no vídeo. */
     fun userTogglePause() = setPlaying(!playing)
 
+    private fun startSilence() {
+        try {
+            val rate = 8000
+            val samples = ShortArray(rate) // 1 s de silêncio, em loop
+            val track = android.media.AudioTrack.Builder()
+                .setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build())
+                .setAudioFormat(android.media.AudioFormat.Builder()
+                    .setSampleRate(rate).setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(android.media.AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(samples.size * 2)
+                .build()
+            track.write(samples, 0, samples.size)
+            track.setLoopPoints(0, samples.size, -1)
+            silence = track
+            if (playing) track.play()
+        } catch (_: Exception) { silence = null }
+    }
+
     fun setPlaying(value: Boolean) {
+        silence?.let { t -> try { if (value) t.play() else t.pause() } catch (_: Exception) {} }
         playing = value
         publishState()
         render()

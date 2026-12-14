@@ -27,6 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.italo.legendatradutor.core.AiPrompts
 import com.italo.legendatradutor.core.AppMatcher
+import com.italo.legendatradutor.core.AudioActivityTracker
 import com.italo.legendatradutor.core.FrameCheck
 import com.italo.legendatradutor.core.SubtitleSelector
 import com.italo.legendatradutor.core.TextCleaner
@@ -50,6 +51,8 @@ class OverlayService : Service(), PanelView.Actions {
         const val EXTRA_DATA = "data"
         const val ACTION_STOP = "com.italo.legendatradutor.STOP"
         const val ACTION_TOGGLE_TIRED = "com.italo.legendatradutor.TOGGLE_TIRED"
+        /** "Player" genérico quando a pausa foi percebida pelo áudio. */
+        const val AUDIO_PLAYER = "audio"
         private const val CHANNEL = "botao"
         private const val NOTIFICATION_ID = 7
 
@@ -160,6 +163,8 @@ class OverlayService : Service(), PanelView.Actions {
             showBubble()
             translator.ensureModel { _, _ -> }
             watcher = MediaWatcher(this, main) { state, player -> onPlayerState(state, player) }.also { it.start() }
+            // Sem acesso ao player (versão leve): percebe a pausa pelo áudio parando.
+            main.post(audioTick)
             main.post(memoryTick)
             main.postDelayed(statsTick, 15_000)
             main.post(foregroundTick)
@@ -663,13 +668,30 @@ class OverlayService : Service(), PanelView.Actions {
         val userPaused = pauseDetector.onState(state, now, player)
         // Só conta o player do app que está na tela (pausar o Spotify não abre tradução em cima do YouTube).
         val foreground = if (ForegroundApp.hasAccess(this)) ForegroundApp.current(this) else null
-        if (foreground != null && foreground != player && player != packageName) return
+        if (foreground != null && foreground != player && player != packageName && player != AUDIO_PLAYER) return
+        if (player == AUDIO_PLAYER && speaker.busy()) return // foi o 🔊 Lento do próprio app
         val screenOn = getSystemService(android.os.PowerManager::class.java).isInteractive
         if (userPaused && prefs.autoOpenOnPause && bubbleShownByApp && !panelOpen && screenOn) {
             openPanel(userPausedItself = true)
         } else if (state == PauseDetector.STATE_PLAYING && panelOpen && now > 0) {
             // Você deu play no próprio player: o painel some.
             if (!opening) closePanel(resume = false)
+        }
+    }
+
+    /** Detecção pela atividade de áudio, usada quando o app não tem acesso ao player. */
+    private val audioTracker = AudioActivityTracker()
+    private val audioTick: Runnable = object : Runnable {
+        override fun run() {
+            if (!MediaControl.hasSessionAccess(this@OverlayService)) {
+                val active = getSystemService(android.media.AudioManager::class.java).isMusicActive
+                when (audioTracker.update(active, SystemClock.elapsedRealtime())) {
+                    AudioActivityTracker.Event.PAUSED -> onPlayerState(PauseDetector.STATE_PAUSED, AUDIO_PLAYER)
+                    AudioActivityTracker.Event.STARTED -> onPlayerState(PauseDetector.STATE_PLAYING, AUDIO_PLAYER)
+                    null -> {}
+                }
+            }
+            main.postDelayed(this, 150)
         }
     }
 

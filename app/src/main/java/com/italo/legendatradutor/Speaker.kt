@@ -23,7 +23,13 @@ class Speaker(context: Context) {
         tts.setSpeechRate(0.7f)
     }
 
+    @Volatile private var lastSpeak = 0L
+
+    /** true enquanto fala (e logo depois): o próprio áudio do app não pode parecer "o vídeo voltou a tocar". */
+    fun busy(): Boolean = (ready && tts.isSpeaking) || android.os.SystemClock.elapsedRealtime() - lastSpeak < 2000
+
     fun speakSlow(text: String) {
+        lastSpeak = android.os.SystemClock.elapsedRealtime()
         if (!ready) { pending = text; return }
         configure()
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "frase")
