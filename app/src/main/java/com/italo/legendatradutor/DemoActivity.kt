@@ -1,0 +1,198 @@
+package com.italo.legendatradutor
+
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import com.italo.legendatradutor.core.DemoScript
+
+/**
+ * "Vídeo falso" para testar tudo sem depender do YouTube.
+ * Tem um player de verdade para o Android (MediaSession): o app pausa, continua e volta 5s
+ * nele do mesmo jeito que faz no YouTube. Tocar no vídeo pausa, como no YouTube.
+ */
+class DemoActivity : Activity() {
+
+    companion object {
+        const val EXTRA_START_MS = "start_ms"
+        const val EXTRA_PAUSED = "paused"
+        const val EXTRA_LANDSCAPE = "landscape"
+        @Volatile var instance: DemoActivity? = null
+            private set
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var session: MediaSession
+    private lateinit var subtitle: TextView
+    private lateinit var status: TextView
+    private lateinit var progress: ProgressBar
+    @Volatile var positionMs = 0L
+        private set
+    @Volatile var playing = true
+        private set
+    private val tick = object : Runnable {
+        override fun run() {
+            if (playing) positionMs += 100
+            render()
+            handler.postDelayed(this, 100)
+        }
+    }
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getStringExtra(MediaControl.EXTRA_COMMAND)) {
+                MediaControl.CMD_PAUSE -> setPlaying(false)
+                MediaControl.CMD_PLAY -> setPlaying(true)
+                MediaControl.CMD_REWIND -> { seek(positionMs - 5000); setPlaying(true) }
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra(EXTRA_LANDSCAPE, false)) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+        positionMs = savedInstanceState?.getLong("pos") ?: intent.getLongExtra(EXTRA_START_MS, 0L)
+        playing = savedInstanceState?.getBoolean("playing") ?: !intent.getBooleanExtra(EXTRA_PAUSED, false)
+        buildUi()
+
+        session = MediaSession(this, "demo").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() = setPlaying(true)
+                override fun onPause() = setPlaying(false)
+                override fun onSeekTo(pos: Long) = seek(pos)
+            })
+            setMetadata(MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Vídeo de demonstração")
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, DemoScript.durationMs)
+                .build())
+            isActive = true
+        }
+        val filter = IntentFilter(MediaControl.ACTION_DEMO)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(receiver, filter)
+        instance = this
+        publishState()
+        handler.post(tick)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong("pos", positionMs)
+        outState.putBoolean("playing", playing)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        unregisterReceiver(receiver)
+        session.isActive = false
+        session.release()
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    private fun buildUi() {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0F0F0F"))
+        }
+        val video = FrameLayout(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A2F4F"), Color.parseColor("#14324A")))
+            setOnClickListener { userTogglePause() } // tocar no vídeo pausa, como no YouTube
+        }
+        val scene = label("🎬", 40f, Color.argb(120, 255, 255, 255)).apply { gravity = Gravity.CENTER }
+        video.addView(scene, FrameLayout.LayoutParams(-1, -1))
+        status = label("", 14f, Color.WHITE).apply {
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+        }
+        video.addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
+        subtitle = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = if (landscape) 22f else 17f
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.argb(190, 0, 0, 0))
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+        }
+        video.addView(subtitle, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dp(if (landscape) 28 else 14); leftMargin = dp(24); rightMargin = dp(24)
+        })
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
+        if (landscape) {
+            video.addView(progress, FrameLayout.LayoutParams(-1, dp(6), Gravity.BOTTOM))
+            root.addView(video, LinearLayout.LayoutParams(-1, -1))
+        } else {
+            val w = resources.displayMetrics.widthPixels
+            root.addView(video, LinearLayout.LayoutParams(-1, w * 9 / 16))
+            root.addView(progress, LinearLayout.LayoutParams(-1, dp(6)))
+            root.addView(label("Vídeo de demonstração · Legenda Tradutor", 17f, Color.WHITE).apply { setPadding(dp(14), dp(14), dp(14), dp(4)) })
+            root.addView(label(
+                "Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, " +
+                    "ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).",
+                13f, Color.parseColor("#AAAAAA"),
+            ).apply { setPadding(dp(14), 0, dp(14), 0) })
+        }
+        setContentView(root)
+    }
+
+    private fun label(text: String, size: Float, color: Int) = TextView(this).apply {
+        this.text = text; textSize = size; setTextColor(color)
+    }
+
+    private fun dp(v: Int) = (this as Context).dp(v)
+
+    fun currentSubtitle(): String? = DemoScript.subtitleAt(positionMs)
+
+    /** O que acontece quando você toca no vídeo. */
+    fun userTogglePause() = setPlaying(!playing)
+
+    fun setPlaying(value: Boolean) {
+        playing = value
+        publishState()
+        render()
+    }
+
+    fun seek(pos: Long) {
+        positionMs = pos.coerceAtLeast(0)
+        publishState()
+        render()
+    }
+
+    private fun publishState() {
+        if (!::session.isInitialized) return
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO)
+                .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, positionMs, if (playing) 1f else 0f, SystemClock.elapsedRealtime())
+                .build()
+        )
+    }
+
+    private fun render() {
+        val text = currentSubtitle()
+        subtitle.text = text ?: ""
+        subtitle.visibility = if (text == null) View.INVISIBLE else View.VISIBLE
+        val s = (positionMs % DemoScript.durationMs) / 1000
+        status.text = (if (playing) "▶ " else "⏸ ") + "%d:%02d".format(s / 60, s % 60)
+        progress.progress = ((positionMs % DemoScript.durationMs) * 1000 / DemoScript.durationMs).toInt()
+    }
+}

@@ -1,0 +1,640 @@
+package com.italo.legendatradutor
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.TextView
+import android.widget.Toast
+import com.italo.legendatradutor.core.AppMatcher
+import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.IntRect
+import com.italo.legendatradutor.core.OverlayMath
+import com.italo.legendatradutor.core.PanelState
+import com.italo.legendatradutor.core.PauseDetector
+import com.italo.legendatradutor.core.SubtitleHistory
+import com.italo.legendatradutor.core.WordInsights
+
+/**
+ * O coração do app: botão flutuante, leitura da legenda, painel de tradução,
+ * legenda dupla (modo cansado), "pausou, traduziu" e contagem de tempo em inglês.
+ */
+class OverlayService : Service(), PanelView.Actions {
+
+    companion object {
+        const val EXTRA_RESULT_CODE = "result_code"
+        const val EXTRA_DATA = "data"
+        const val ACTION_STOP = "com.italo.legendatradutor.STOP"
+        const val ACTION_TOGGLE_TIRED = "com.italo.legendatradutor.TOGGLE_TIRED"
+        private const val CHANNEL = "botao"
+        private const val NOTIFICATION_ID = 7
+
+        /** Para testes e para a tela inicial saber se está ligado. */
+        @Volatile var instance: OverlayService? = null
+            private set
+
+        fun start(context: Context, resultCode: Int, data: Intent) {
+            val i = Intent(context, OverlayService::class.java)
+                .putExtra(EXTRA_RESULT_CODE, resultCode)
+                .putExtra(EXTRA_DATA, data)
+            context.startForegroundService(i)
+        }
+
+        fun stop(context: Context) {
+            context.startService(Intent(context, OverlayService::class.java).setAction(ACTION_STOP))
+        }
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var wm: WindowManager
+    private lateinit var prefs: Prefs
+    private lateinit var vocab: VocabStore
+    private lateinit var translator: TranslatorHelper
+    private lateinit var ocr: OcrEngine
+    private lateinit var ai: AiExplainer
+    private lateinit var speaker: Speaker
+    private var capture: ScreenCapture? = null
+    private var watcher: MediaWatcher? = null
+
+    private val history = SubtitleHistory(10)
+    private val pauseDetector = PauseDetector()
+    val panelState by lazy { PanelState(prefs.helpLevel) }
+
+    private var bubble: TextView? = null
+    private lateinit var bubbleParams: WindowManager.LayoutParams
+    var panel: PanelView? = null
+        private set
+    private var dual: TextView? = null
+    private lateinit var dualParams: WindowManager.LayoutParams
+    private var badge: TextView? = null
+
+    var panelOpen = false
+
+        private set
+    private var opening = false
+    private var wasPlaying = false
+    private var memoryInFlight = false
+    private var bubbleShownByApp = true
+    private var lastScreenBlocks: List<String> = emptyList()
+    private var emptyDualTicks = 0
+    private var savedCache: Set<String>? = null
+
+    /** Para testes: o último resultado lido quando o painel abriu. */
+    @Volatile var lastPanelReadNow = false
+        private set
+    @Volatile var captureReady = false
+        private set
+    // ------------------------------------------------------------------ ciclo de vida
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        wm = getSystemService(WindowManager::class.java)
+        prefs = Prefs(this)
+        vocab = VocabStore(this)
+        translator = TranslatorHelper()
+        ocr = OcrEngine()
+        ai = AiExplainer(this)
+        speaker = Speaker(this)
+        createChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
+            ACTION_TOGGLE_TIRED -> {
+                setLevel(if (prefs.helpLevel == HelpLevel.TIRED) HelpLevel.HINTS_FIRST else HelpLevel.TIRED)
+                return START_NOT_STICKY
+            }
+        }
+        // Android 14+: precisa estar em primeiro plano ANTES de pegar a captura de tela.
+        startInForeground()
+        if (capture == null) {
+            val code = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
+            val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
+            else @Suppress("DEPRECATION") intent?.getParcelableExtra(EXTRA_DATA)
+            if (data == null) { stopSelf(); return START_NOT_STICKY }
+            val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)
+            if (projection == null) { stopSelf(); return START_NOT_STICKY }
+            capture = ScreenCapture(this, projection) { main.post { stopSelf() } }.also { it.start() }
+            captureReady = true
+            instance = this
+            showBubble()
+            translator.ensureModel { _, _ -> }
+            watcher = MediaWatcher(this, main) { state -> onPlayerState(state) }.also { it.start() }
+            main.post(memoryTick)
+            main.postDelayed(statsTick, 15_000)
+            main.post(foregroundTick)
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        capture?.onDisplayChanged()
+        bubble?.let { b ->
+            val m = resources.displayMetrics
+            bubbleParams.x = OverlayMath.snapX(bubbleParams.x, b.width.coerceAtLeast(dp(52)), m.widthPixels, dp(4))
+            bubbleParams.y = bubbleParams.y.coerceIn(0, (m.heightPixels - dp(60)).coerceAtLeast(0))
+            safeUpdate(b, bubbleParams)
+        }
+        hideDual()
+    }
+
+    override fun onDestroy() {
+        instance = null
+        captureReady = false
+        main.removeCallbacksAndMessages(null)
+        watcher?.stop()
+        listOf(bubble, panel, dual, badge).forEach { v -> v?.let { safeRemove(it) } }
+        bubble = null; panel = null; dual = null; badge = null
+        capture?.stop(); capture = null
+        ocr.close(); translator.close(); ai.close(); speaker.shutdown()
+        super.onDestroy()
+    }
+
+    private fun createChannel() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Botão de tradução", NotificationManager.IMPORTANCE_LOW))
+    }
+
+    private fun startInForeground() {
+        val stopIntent = PendingIntent.getService(this, 1, Intent(this, OverlayService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val tiredIntent = PendingIntent.getService(this, 2, Intent(this, OverlayService::class.java).setAction(ACTION_TOGGLE_TIRED), PendingIntent.FLAG_IMMUTABLE)
+        val openApp = PendingIntent.getActivity(this, 3, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val tired = prefs.helpLevel == HelpLevel.TIRED
+        val n = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle("Legenda Tradutor ligado")
+            .setContentText(if (tired) "Modo cansado: legenda dupla ligada" else "Toque no botão EN para traduzir")
+            .setContentIntent(openApp)
+            .addAction(Notification.Action.Builder(null, if (tired) "Desligar modo cansado" else "Modo cansado", tiredIntent).build())
+            .addAction(Notification.Action.Builder(null, "Parar", stopIntent).build())
+            .setOngoing(true)
+            .build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        else startForeground(NOTIFICATION_ID, n)
+    }
+
+    // ------------------------------------------------------------------ botão flutuante
+
+    private fun overlayType() = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showBubble() {
+        val size = dp(52)
+        val m = resources.displayMetrics
+        bubbleParams = WindowManager.LayoutParams(
+            size, size, overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = if (prefs.bubbleX >= 0) prefs.bubbleX.coerceAtMost(m.widthPixels - size) else m.widthPixels - size - dp(4)
+            y = if (prefs.bubbleY >= 0) prefs.bubbleY.coerceAtMost(m.heightPixels - size) else m.heightPixels / 3
+        }
+        val b = TextView(this).apply {
+            text = "EN"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            elevation = dp(6).toFloat()
+        }
+        setBubbleStyle(b, BubbleStyle.IDLE)
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var dragging = false
+        b.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; startX = bubbleParams.x; startY = bubbleParams.y; dragging = false
+                    v.alpha = 1f
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - downX; val dy = e.rawY - downY
+                    if (!dragging && (dx * dx + dy * dy) > dp(10) * dp(10)) dragging = true
+                    if (dragging) {
+                        bubbleParams.x = (startX + dx).toInt(); bubbleParams.y = (startY + dy).toInt()
+                        safeUpdate(v, bubbleParams)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (dragging) {
+                        bubbleParams.x = OverlayMath.snapX(bubbleParams.x, v.width, resources.displayMetrics.widthPixels, dp(4))
+                        safeUpdate(v, bubbleParams)
+                        prefs.bubbleX = bubbleParams.x; prefs.bubbleY = bubbleParams.y
+                    } else {
+                        tapBubble()
+                    }
+                    scheduleDim()
+                }
+            }
+            true
+        }
+        bubble = b
+        wm.addView(b, bubbleParams)
+        scheduleDim()
+    }
+
+    private enum class BubbleStyle { IDLE, LOADING, OPEN }
+
+    private fun setBubbleStyle(b: TextView, style: BubbleStyle) {
+        val color = when (style) {
+            BubbleStyle.IDLE -> if (prefs.helpLevel == HelpLevel.TIRED) "#7B5CC4" else "#2F6FED"
+            BubbleStyle.LOADING -> "#F08C00"
+            BubbleStyle.OPEN -> "#2E7D32"
+        }
+        b.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(Color.parseColor(color))
+            setStroke(dp(2), Color.argb(160, 255, 255, 255))
+        }
+        b.text = when (style) { BubbleStyle.IDLE -> "EN"; BubbleStyle.LOADING -> "…"; BubbleStyle.OPEN -> "▶" }
+    }
+
+    private val dimRunnable = Runnable { if (!panelOpen && prefs.discreetBubble) bubble?.animate()?.alpha(0.45f)?.setDuration(400)?.start() }
+
+    private fun scheduleDim() {
+        main.removeCallbacks(dimRunnable)
+        main.postDelayed(dimRunnable, 3000)
+    }
+
+    private fun setBubbleVisible(visible: Boolean) {
+        bubbleShownByApp = visible
+        bubble?.visibility = if (visible) View.VISIBLE else View.GONE
+        if (!visible) { hideDual(); if (panelOpen) closePanel(resume = false) }
+    }
+
+    /** Toque no botão (também usado pelos testes). */
+    fun tapBubble() {
+        if (panelOpen) closePanel(resume = true) else openPanel(userPausedItself = false)
+    }
+
+    // ------------------------------------------------------------------ painel
+
+    private fun openPanel(userPausedItself: Boolean) {
+        if (panelOpen || opening) return
+        opening = true
+        bubble?.alpha = 1f
+        bubble?.let { setBubbleStyle(it, BubbleStyle.LOADING) }
+        if (userPausedItself) {
+            wasPlaying = true // você pausou no player: o "Continuar" volta a tocar
+        } else {
+            pauseDetector.markOwnPause(SystemClock.elapsedRealtime())
+            wasPlaying = MediaControl.pause(this)
+        }
+        prefs.addStats(opens = 1)
+        hideDual()
+        // Espera o quadro pausado chegar antes de ler.
+        main.postDelayed({ readForPanel() }, 350)
+    }
+
+    private fun readForPanel() {
+        val bmp = capture?.snapshot()
+        if (bmp == null) {
+            showPanel(readNow = false, note = "Não consegui capturar a tela")
+            return
+        }
+        val landscape = bmp.width > bmp.height
+        val zone = prefs.zone(landscape, bmp.width, bmp.height)
+        ocr.read(bmp) { reading ->
+            if (reading == null) { showPanel(false, "O OCR falhou"); return@read }
+            val own = ownWindowRects(1f)
+            val result = OcrEngine.subtitle(reading, zone, own)
+            lastScreenBlocks = OcrEngine.screenBlocks(reading, own)
+            val readNow = result.sentence.isNotEmpty()
+            if (readNow && history.add(result.sentence)) prefs.addStats(sentences = 1)
+            Diagnostics.save(this, bmp, zone, reading.lines, result.selected, result.sentence)
+            showPanel(readNow, null)
+        }
+    }
+
+    private fun showPanel(readNow: Boolean, note: String?) {
+        opening = false
+        panelOpen = true
+        lastPanelReadNow = readNow
+        savedCache = null
+        panelState.level = prefs.helpLevel
+        panelState.open(history.recent(), readNow)
+        val view = panel ?: PanelView(this, this).also { p ->
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.BOTTOM
+                horizontalMargin = 0f
+            }
+            p.setPadding(dp(6), 0, dp(6), dp(6))
+            wm.addView(p, params)
+            panel = p
+        }
+        view.render(panelState, note)
+        bubble?.let { setBubbleStyle(it, BubbleStyle.OPEN) }
+    }
+
+    fun closePanel(resume: Boolean) {
+        ai.cancel()
+        speaker.stop()
+        panel?.let { safeRemove(it) }
+        panel = null
+        panelOpen = false
+        opening = false
+        bubble?.let { setBubbleStyle(it, BubbleStyle.IDLE) }
+        scheduleDim()
+        if (resume) {
+            pauseDetector.markOwnPause(SystemClock.elapsedRealtime())
+            MediaControl.resume(this, wasPlaying)
+        }
+        wasPlaying = false
+    }
+
+    private fun rerender() { panel?.render(panelState) }
+
+    // ---- PanelView.Actions
+    override fun translate(text: String, onResult: (String?) -> Unit) = translator.translate(text, onResult)
+
+    override fun savedWords(): Set<String> = savedCache ?: vocab.savedWords().also { savedCache = it }
+
+    override fun commonWords(): Set<String> = CommonWords.get(this)
+
+    override fun onWord(word: String) {
+        panelState.select(word)
+        rerender()
+        val selected = panelState.selectedWord ?: return
+        val sentence = panelState.current() ?: return
+        translator.translate(selected) { meaning ->
+            translator.translate(sentence) { sentenceT ->
+                val becameStubborn = vocab.recordLookup(prefs, selected, meaning ?: "", sentence, sentenceT ?: "")
+                if (becameStubborn) {
+                    savedCache = null
+                    toast("“$selected” virou palavra teimosa: salva para revisar")
+                    rerender()
+                }
+            }
+        }
+    }
+
+    override fun onSaveWord() {
+        val word = panelState.selectedWord ?: return
+        val sentence = panelState.current() ?: return
+        translator.translate(word) { meaning ->
+            translator.translate(sentence) { t ->
+                vocab.save(word, meaning ?: "", sentence, t ?: "", lookups = prefs.lookups(word).coerceAtLeast(1))
+                savedCache = null
+                toast("Salva: $word")
+                rerender()
+            }
+        }
+    }
+
+    override fun onReveal() { panelState.reveal(); rerender() }
+    override fun onOlder() { panelState.older(); rerender() }
+    override fun onNewer() { panelState.newer(); rerender() }
+    override fun onScreenText() { panelState.showScreenText(lastScreenBlocks); rerender() }
+    override fun onPickBlock(index: Int) { panelState.pickBlock(index); rerender() }
+    override fun onBackToSubtitles() { panelState.backToSubtitles(); rerender() }
+
+    override fun onExplain() {
+        val sentence = panelState.current() ?: return
+        val p = panel ?: return
+        p.setAi("💡 ", append = false)
+        ai.explain(
+            sentence, panelState.selectedWord,
+            onStatus = { panel?.setAi("💡 $it", append = false) },
+            onChunk = { chunk ->
+                val current = panel ?: return@explain
+                if (current.shownAi.startsWith("💡 Carregando") || current.shownAi.startsWith("💡 Pensando") || current.shownAi.startsWith("💡 GPU")) {
+                    current.setAi("💡 ", append = false)
+                }
+                current.setAi(chunk, append = true)
+            },
+            onDone = { error -> if (error != null) panel?.setAi("💡 $error", append = false) },
+        )
+    }
+
+    override fun onSpeak() { panelState.current()?.let { speaker.speakSlow(it) } }
+
+    override fun onRewind() {
+        val playing = wasPlaying
+        closePanel(resume = false)
+        pauseDetector.markOwnPause(SystemClock.elapsedRealtime())
+        if (!MediaControl.rewindAndPlay(this)) {
+            if (!MediaControl.hasSessionAccess(this)) toast("Para voltar 5s, ative “Controlar o player” na tela inicial do app")
+            else toast("Este player não deixa voltar 5s")
+            MediaControl.resume(this, playing)
+        }
+    }
+
+    override fun onContinue() = closePanel(resume = true)
+
+    override fun onCycleLevel() {
+        val next = when (prefs.helpLevel) {
+            HelpLevel.HINTS_FIRST -> HelpLevel.FULL
+            HelpLevel.FULL -> HelpLevel.TIRED
+            HelpLevel.TIRED -> HelpLevel.HINTS_FIRST
+        }
+        setLevel(next)
+    }
+
+    fun setLevel(level: HelpLevel) {
+        prefs.helpLevel = level
+        panelState.level = level
+        if (level != HelpLevel.TIRED) hideDual()
+        bubble?.let { if (!panelOpen) setBubbleStyle(it, BubbleStyle.IDLE) }
+        rerender()
+        startInForeground() // atualiza o texto da notificação
+        toast(when (level) {
+            HelpLevel.HINTS_FIRST -> "Ajuda: palavras difíceis primeiro"
+            HelpLevel.FULL -> "Ajuda: frase inteira"
+            HelpLevel.TIRED -> "Modo cansado: legenda dupla ligada"
+        })
+    }
+
+    // ------------------------------------------------------------------ "pausou, traduziu"
+
+    private fun onPlayerState(state: Int) {
+        val now = SystemClock.elapsedRealtime()
+        val userPaused = pauseDetector.onState(state, now)
+        if (userPaused && prefs.autoOpenOnPause && bubbleShownByApp && !panelOpen) {
+            openPanel(userPausedItself = true)
+        } else if (state == PauseDetector.STATE_PLAYING && panelOpen && now > 0) {
+            // Você deu play no próprio player: o painel some.
+            if (!opening) closePanel(resume = false)
+        }
+    }
+
+    // ------------------------------------------------------------------ memória contínua + legenda dupla
+
+    private val memoryTick: Runnable = object : Runnable {
+        override fun run() {
+            val tired = prefs.helpLevel == HelpLevel.TIRED
+            val interval = if (tired) 700L else 1200L
+            if ((tired || prefs.continuousMemory) && !panelOpen && !opening && !memoryInFlight && bubbleShownByApp) {
+                readInBackground(tired)
+            }
+            main.postDelayed(this, interval)
+        }
+    }
+
+    private fun readInBackground(tired: Boolean) {
+        val full = capture?.snapshot() ?: return
+        memoryInFlight = true
+        val scale = 0.5f
+        val small = Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true)
+        if (small != full) full.recycle()
+        val landscape = small.width > small.height
+        ocr.read(small) { reading ->
+            memoryInFlight = false
+            if (reading == null || panelOpen) return@read
+            val result = OcrEngine.subtitle(reading, prefs.zone(landscape, reading.width, reading.height), ownWindowRects(scale))
+            val sentence = result.sentence
+            if (sentence.isEmpty()) {
+                if (tired && ++emptyDualTicks >= 2) hideDual()
+                return@read
+            }
+            emptyDualTicks = 0
+            val isNew = history.add(sentence)
+            if (isNew) {
+                prefs.addStats(sentences = 1)
+                // Tradução pronta antes do toque.
+                translator.translate(sentence) { t ->
+                    if (tired && t != null && history.latest() == sentence && !panelOpen) {
+                        val top = (result.selected.minOf { it.top } / scale).toInt()
+                        val bottom = (result.selected.maxOf { it.bottom } / scale).toInt()
+                        showDual(t, top, bottom)
+                    }
+                }
+                WordInsights.hardWords(sentence, commonWords()).forEach { translator.translate(it) {} }
+                WordInsights.savedIn(sentence, savedWords()).firstOrNull()?.let { showBadge("★ $it") }
+            }
+        }
+    }
+
+    private fun showDual(text: String, subtitleTop: Int, subtitleBottom: Int) {
+        val v = dual ?: TextView(this).apply {
+            setTextColor(Color.parseColor("#FFE8A3"))
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = roundedBackground(Color.argb(200, 0, 0, 0), dp(8).toFloat())
+        }.also { tv ->
+            dualParams = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
+            tv.visibility = View.INVISIBLE
+            wm.addView(tv, dualParams)
+            dual = tv
+        }
+        v.text = text
+        v.maxWidth = (resources.displayMetrics.widthPixels * 0.9f).toInt()
+        v.measure(
+            View.MeasureSpec.makeMeasureSpec(v.maxWidth, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        dualParams.y = OverlayMath.dualY(subtitleTop, subtitleBottom, v.measuredHeight, dp(6), resources.displayMetrics.heightPixels)
+        safeUpdate(v, dualParams)
+        v.visibility = View.VISIBLE
+    }
+
+    /** Texto mostrado na legenda dupla (para testes). */
+    fun dualText(): String? = dual?.takeIf { it.visibility == View.VISIBLE }?.text?.toString()
+
+    private fun hideDual() { dual?.visibility = View.INVISIBLE }
+
+    private fun showBadge(text: String) {
+        val b = bubble ?: return
+        val v = badge ?: TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+            background = roundedBackground(Color.parseColor("#1F7A4D"), dp(10).toFloat())
+        }.also { tv ->
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.TOP or Gravity.START }
+            wm.addView(tv, params)
+            badge = tv
+        }
+        v.text = text
+        val params = v.layoutParams as WindowManager.LayoutParams
+        val leftSide = bubbleParams.x < resources.displayMetrics.widthPixels / 2
+        v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        params.x = if (leftSide) bubbleParams.x + dp(56) else bubbleParams.x - v.measuredWidth - dp(4)
+        params.y = bubbleParams.y + dp(12)
+        safeUpdate(v, params)
+        v.visibility = if (b.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        main.postDelayed({ badge?.visibility = View.GONE }, 3000)
+    }
+
+    /** Retângulos das nossas janelas na tela (escalados), para o OCR ignorar. */
+    private fun ownWindowRects(scale: Float): List<IntRect> {
+        val rects = mutableListOf<IntRect>()
+        bubble?.takeIf { it.visibility == View.VISIBLE }?.let {
+            rects += IntRect(bubbleParams.x, bubbleParams.y, bubbleParams.x + it.width, bubbleParams.y + it.height)
+        }
+        dual?.takeIf { it.visibility == View.VISIBLE && it.width > 0 }?.let {
+            val left = (resources.displayMetrics.widthPixels - it.width) / 2
+            rects += IntRect(left, dualParams.y, left + it.width, dualParams.y + it.height)
+        }
+        badge?.takeIf { it.visibility == View.VISIBLE }?.let {
+            val p = it.layoutParams as WindowManager.LayoutParams
+            rects += IntRect(p.x, p.y, p.x + it.width, p.y + it.height)
+        }
+        return rects.map { IntRect((it.left * scale).toInt(), (it.top * scale).toInt(), (it.right * scale).toInt(), (it.bottom * scale).toInt()) }
+    }
+
+    // ------------------------------------------------------------------ tempo em inglês e app em primeiro plano
+
+    private val statsTick: Runnable = object : Runnable {
+        override fun run() {
+            if (bubbleShownByApp && MediaControl.isPlaying(this@OverlayService)) prefs.addStats(seconds = 15)
+            main.postDelayed(this, 15_000)
+        }
+    }
+
+    private val foregroundTick: Runnable = object : Runnable {
+        override fun run() {
+            if (prefs.autoApps && ForegroundApp.hasAccess(this@OverlayService)) {
+                val decision = AppMatcher.shouldShow(ForegroundApp.current(this@OverlayService), true, AppMatcher.DEFAULT_APPS)
+                if (decision != null && decision != bubbleShownByApp) setBubbleVisible(decision)
+            } else if (!bubbleShownByApp) {
+                setBubbleVisible(true)
+            }
+            main.postDelayed(this, 1500)
+        }
+    }
+
+    // ------------------------------------------------------------------ utilidades
+
+    private fun dp(v: Int) = (this as Context).dp(v)
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    private fun safeUpdate(v: View, p: WindowManager.LayoutParams) { try { wm.updateViewLayout(v, p) } catch (_: Exception) {} }
+
+    private fun safeRemove(v: View) { try { wm.removeView(v) } catch (_: Exception) {} }
+}

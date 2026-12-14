@@ -1,0 +1,287 @@
+package com.italo.legendatradutor
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.BackgroundColorSpan
+import android.text.style.ClickableSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.UnderlineSpan
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.PanelMode
+import com.italo.legendatradutor.core.PanelState
+import com.italo.legendatradutor.core.Tokenizer
+import com.italo.legendatradutor.core.WordInsights
+
+/**
+ * O painel que aparece embaixo do vídeo. Só desenha o [PanelState];
+ * as ações voltam para o serviço pelo [Actions].
+ */
+class PanelView(context: Context, private val actions: Actions) : ScrollView(context) {
+
+    interface Actions {
+        fun translate(text: String, onResult: (String?) -> Unit)
+        fun savedWords(): Set<String>
+        fun commonWords(): Set<String>
+        fun onWord(word: String)
+        fun onSaveWord()
+        fun onReveal()
+        fun onOlder()
+        fun onNewer()
+        fun onScreenText()
+        fun onPickBlock(index: Int)
+        fun onBackToSubtitles()
+        fun onExplain()
+        fun onSpeak()
+        fun onRewind()
+        fun onContinue()
+        fun onCycleLevel()
+    }
+
+    private val header = context.label("", 12f, Color.parseColor("#9FB3C8"))
+    private val sentenceView = TextView(context).apply {
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+        setLineSpacing(0f, 1.15f)
+        movementMethod = LinkMovementMethod.getInstance()
+        highlightColor = Color.TRANSPARENT
+    }
+    private val hintsView = context.label("", 15f, Color.parseColor("#FFD166"))
+    private val revealButton = context.smallButton("Ver tradução da frase") { actions.onReveal() }
+    private val translationView = context.label("", 17f, Color.parseColor("#D7E3F4"))
+    private val wordRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private val wordView = context.label("", 15f, Color.parseColor("#8EE3C8"))
+    private val saveButton = context.smallButton("★ Salvar") { actions.onSaveWord() }
+    private val aiView = context.label("", 14f, Color.parseColor("#E9D8FD"))
+    private val blocksBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    private val olderButton = context.smallButton("‹ Anterior") { actions.onOlder() }
+    private val newerButton = context.smallButton("Próxima ›") { actions.onNewer() }
+    private val speakButton = context.smallButton("🔊 Lento") { actions.onSpeak() }
+    private val explainButton = context.smallButton("💡 Explicar (IA)") { actions.onExplain() }
+    private val screenButton = context.smallButton("📄 Texto da tela") { actions.onScreenText() }
+    private val backButton = context.smallButton("‹ Voltar à legenda") { actions.onBackToSubtitles() }
+    private val levelButton = context.smallButton("") { actions.onCycleLevel() }
+    private val rewindButton = context.smallButton("⟲ 5s") { actions.onRewind() }
+    private val continueButton = context.smallButton("Continuar ▶") { actions.onContinue() }.apply {
+        background = roundedBackground(Color.parseColor("#2E7D32"), context.dp(18).toFloat())
+        setTypeface(typeface, Typeface.BOLD)
+    }
+
+    // Para os testes e para não aplicar tradução velha numa frase nova.
+    var shownSentence: String? = null
+        private set
+    var shownTranslation: String? = null
+        private set
+    var shownHints: String = ""
+        private set
+    var highlightedSaved: List<String> = emptyList()
+        private set
+    var shownWordMeaning: String? = null
+        private set
+    var shownAi: String = ""
+        private set
+    init {
+        isFillViewport = false
+        background = roundedBackground(Color.parseColor("#F2101828"), context.dp(18).toFloat())
+        val pad = context.dp(14)
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+        fun gap(v: View, top: Int = 6) = column.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(top) })
+
+        val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(header, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(levelButton)
+        gap(top, 0)
+        gap(sentenceView, 8)
+        gap(hintsView)
+        column.addView(revealButton, LinearLayout.LayoutParams(-2, -2).apply { topMargin = context.dp(6) })
+        gap(translationView)
+        wordRow.addView(wordView, LinearLayout.LayoutParams(0, -2, 1f))
+        wordRow.addView(saveButton)
+        gap(wordRow, 8)
+        gap(aiView, 8)
+        gap(blocksBox, 4)
+
+        val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(olderButton, newerButton, speakButton, explainButton, screenButton, backButton).forEach {
+            row1.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
+        }
+        gap(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(row1) }, 10)
+
+        val row2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(rewindButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = context.dp(8) })
+        row2.addView(continueButton, LinearLayout.LayoutParams(0, -2, 2f))
+        gap(row2, 8)
+        addView(column)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val maxH = (resources.displayMetrics.heightPixels * 0.62f).toInt()
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
+    }
+
+    fun render(state: PanelState, statusNote: String? = null) {
+        val sentence = state.current()
+        levelButton.text = when (state.level) {
+            HelpLevel.HINTS_FIRST -> "Ajuda: dica"
+            HelpLevel.FULL -> "Ajuda: frase"
+            HelpLevel.TIRED -> "Ajuda: cansado"
+        }
+        header.text = statusNote ?: when {
+            state.mode == PanelMode.SCREEN_TEXT -> "Texto da tela — toque num trecho"
+            state.fromMemory -> "A legenda já tinha sumido — última frase lida"
+            sentence == null -> "Não achei legenda na tela"
+            else -> "Legenda"
+        }
+
+        val screenMode = state.mode == PanelMode.SCREEN_TEXT
+        olderButton.visibility = if (!screenMode) View.VISIBLE else View.GONE
+        newerButton.visibility = if (!screenMode) View.VISIBLE else View.GONE
+        olderButton.isEnabled = state.canGoOlder; olderButton.alpha = if (state.canGoOlder) 1f else 0.4f
+        newerButton.isEnabled = state.canGoNewer; newerButton.alpha = if (state.canGoNewer) 1f else 0.4f
+        screenButton.visibility = if (!screenMode) View.VISIBLE else View.GONE
+        backButton.visibility = if (screenMode) View.VISIBLE else View.GONE
+        renderBlocks(state)
+
+        if (sentence == null) {
+            shownSentence = null; shownTranslation = null; shownHints = ""
+            sentenceView.text = if (screenMode) "" else "Toque em ‹ Anterior para ver frases antigas, ou em 📄 Texto da tela."
+            sentenceView.visibility = if (screenMode) View.GONE else View.VISIBLE
+            listOf(hintsView, revealButton, translationView, wordRow, aiView).forEach { it.visibility = View.GONE }
+            return
+        }
+        sentenceView.visibility = View.VISIBLE
+        val sentenceChanged = sentence != shownSentence
+        shownSentence = sentence
+        if (sentenceChanged) { shownTranslation = null; shownHints = ""; shownAi = ""; aiView.text = "" }
+
+        val saved = actions.savedWords()
+        val hard = if (state.showFullTranslation) emptyList() else WordInsights.hardWords(sentence, actions.commonWords())
+        sentenceView.text = buildSentence(sentence, saved, hard.toSet(), state.selectedWord)
+        highlightedSaved = WordInsights.savedIn(sentence, saved)
+
+        // Etapa 1: só palavras difíceis
+        if (!state.showFullTranslation) {
+            hintsView.visibility = View.VISIBLE
+            revealButton.visibility = View.VISIBLE
+            translationView.visibility = View.GONE
+            if (hard.isEmpty()) {
+                hintsView.text = "Sem palavras difíceis aqui. Tente entender e depois veja a frase."
+                shownHints = hintsView.text.toString()
+            } else if (sentenceChanged || shownHints.isEmpty()) {
+                hintsView.text = hard.joinToString("   ") { "$it → …" }
+                val results = LinkedHashMap<String, String>()
+                hard.forEach { w ->
+                    actions.translate(w) { t ->
+                        if (shownSentence != sentence) return@translate
+                        results[w] = t ?: "?"
+                        hintsView.text = hard.joinToString("   ") { "$it → ${results[it] ?: "…"}" }
+                        shownHints = hintsView.text.toString()
+                    }
+                }
+            }
+        } else {
+            hintsView.visibility = View.GONE
+            revealButton.visibility = View.GONE
+            translationView.visibility = View.VISIBLE
+            if (shownTranslation == null) {
+                translationView.text = "Traduzindo…"
+                actions.translate(sentence) { t ->
+                    if (shownSentence != sentence) return@translate
+                    shownTranslation = t ?: "Não consegui traduzir (o tradutor ainda está baixando?)"
+                    translationView.text = shownTranslation
+                }
+            } else {
+                translationView.text = shownTranslation
+            }
+        }
+
+        // Palavra escolhida
+        val word = state.selectedWord
+        if (word == null) {
+            wordRow.visibility = View.GONE
+            shownWordMeaning = null
+        } else {
+            wordRow.visibility = View.VISIBLE
+            val already = WordInsights.isSaved(word, saved)
+            saveButton.text = if (already) "✓ Salva" else "★ Salvar"
+            saveButton.isEnabled = !already
+            if (shownWordMeaning?.startsWith("$word:") != true) {
+                wordView.text = "$word: …"
+                actions.translate(word) { t ->
+                    if (state.selectedWord != word || shownSentence != sentence) return@translate
+                    shownWordMeaning = "$word: ${t ?: "?"}"
+                    wordView.text = shownWordMeaning
+                }
+            }
+        }
+        aiView.visibility = if (shownAi.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun renderBlocks(state: PanelState) {
+        blocksBox.removeAllViews()
+        if (state.mode != PanelMode.SCREEN_TEXT) { blocksBox.visibility = View.GONE; return }
+        blocksBox.visibility = View.VISIBLE
+        if (state.screenBlocks.isEmpty()) {
+            blocksBox.addView(context.label("Não achei texto em inglês na tela.", 14f, Color.LTGRAY))
+            return
+        }
+        state.screenBlocks.forEachIndexed { i, text ->
+            val picked = state.current() == text
+            val item = context.label(text, 14f, if (picked) Color.WHITE else Color.parseColor("#C9D6E3")).apply {
+                background = roundedBackground(Color.parseColor(if (picked) "#3A4F7A" else "#22304A"), context.dp(10).toFloat())
+                setPadding(context.dp(10), context.dp(6), context.dp(10), context.dp(6))
+                maxLines = if (picked) 6 else 2
+                setOnClickListener { actions.onPickBlock(i) }
+            }
+            blocksBox.addView(item, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(4) })
+        }
+    }
+
+    private fun buildSentence(sentence: String, saved: Set<String>, hard: Set<String>, selected: String?): SpannableString {
+        val s = SpannableString(sentence)
+        for (token in Tokenizer.words(sentence)) {
+            val norm = Tokenizer.normalize(token.word)
+            val isSaved = WordInsights.isSaved(token.word, saved)
+            val isHard = norm in hard
+            s.setSpan(object : ClickableSpan() {
+                override fun onClick(widget: View) = actions.onWord(token.word)
+                override fun updateDrawState(ds: TextPaint) { ds.isUnderlineText = false }
+            }, token.start, token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            when {
+                norm == selected -> s.setSpan(BackgroundColorSpan(Color.parseColor("#3D6BE0")), token.start, token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                isSaved -> s.setSpan(BackgroundColorSpan(Color.parseColor("#1F7A4D")), token.start, token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            if (isHard) {
+                s.setSpan(UnderlineSpan(), token.start, token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                s.setSpan(ForegroundColorSpan(Color.parseColor("#FFD166")), token.start, token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        return s
+    }
+
+    fun setAi(text: String, append: Boolean) {
+        shownAi = if (append) shownAi + text else text
+        aiView.text = shownAi
+        aiView.visibility = if (shownAi.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    fun buttonsForTest(): Map<String, Button> = mapOf(
+        "reveal" to revealButton, "save" to saveButton, "older" to olderButton, "rewind" to rewindButton, "continue" to continueButton,
+    )
+}
