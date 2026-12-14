@@ -66,7 +66,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         /** Abre a caixinha para escrever/falar uma pergunta. */
         fun onAskCustom()
         /** Você tocou no cartão: para a volta automática. */
-        fun onUserInteraction() {}
+        fun onPanelTouched() {}
     }
 
     /** Cartão rápido (só a tradução) ou painel completo. */
@@ -450,7 +450,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
 
     /** Qualquer toque no cartão = você quer mais tempo: a volta automática para. */
     override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && countingDown) actions.onUserInteraction()
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && countingDown) actions.onPanelTouched()
         return super.onInterceptTouchEvent(ev)
     }
 

@@ -358,7 +358,7 @@ class OverlayService : Service(), PanelView.Actions {
         panel?.stopCountdown()
     }
 
-    override fun onUserInteraction() = cancelAutoResume()
+    override fun onPanelTouched() = cancelAutoResume()
 
     /** Para testes: a volta automática está contando? */
     fun autoResumePending() = panel?.countingDown == true

@@ -95,7 +95,7 @@ class GesturesE2ETest {
         Thread.sleep(1500)
         inst.runOnMainSync { service.tapBubble() }
         waitUntil("cartão abrir (2)", 90_000) { service.panelOpen }
-        inst.runOnMainSync { service.onUserInteraction() }
+        inst.runOnMainSync { service.onPanelTouched() }
         assertTrue(!mainValue { service.autoResumePending() })
         Thread.sleep(AutoResume.MAX_MS + 1500)
         assertTrue("o cartão deveria continuar aberto depois de tocar nele", service.panelOpen)
