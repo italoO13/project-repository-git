@@ -31,7 +31,18 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p ci-out
-          gradle testDebugUnitTest assembleDebug --stacktrace --no-daemon 2>&1 | tee ci-out/build.log
+          gradle testCompletoDebugUnitTest assembleLeveDebug assembleCompletoDebug --stacktrace --no-daemon 2>&1 | tee ci-out/build.log
+      - name: Versão leve sem permissões que o Play Protect bloqueia
+        shell: bash
+        run: |
+          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          LEVE=$($AAPT2 dump xmltree --file AndroidManifest.xml app/build/outputs/apk/leve/debug/app-leve-debug.apk)
+          COMPLETO=$($AAPT2 dump xmltree --file AndroidManifest.xml app/build/outputs/apk/completo/debug/app-completo-debug.apk)
+          for p in BIND_ACCESSIBILITY_SERVICE BIND_NOTIFICATION_LISTENER_SERVICE RECEIVE_SMS READ_SMS; do
+            if echo "$LEVE" | grep -q "$p"; then echo "ERRO: a versão leve tem $p"; exit 1; fi
+          done
+          echo "$COMPLETO" | grep -q BIND_ACCESSIBILITY_SERVICE || { echo "ERRO: a completa perdeu a acessibilidade"; exit 1; }
+          echo "OK: leve sem permissões sensíveis; completa com tudo"
       - name: Juntar relatórios
         if: always()
         shell: bash
@@ -43,7 +54,9 @@ jobs:
         if: success()
         with:
           name: apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/leve/debug/app-leve-debug.apk
+            app/build/outputs/apk/completo/debug/app-completo-debug.apk
       - name: Publicar logs
         if: always()
         run: scripts/publish-logs.sh ci-out ci-logs-build
@@ -56,7 +69,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
-      - run: mv app-debug.apk legenda-tradutor-previa.apk
+      - run: |
+          mv leve/debug/app-leve-debug.apk legenda-tradutor-leve-previa.apk
+          mv completo/debug/app-completo-debug.apk legenda-tradutor-completo-previa.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-preview
@@ -65,7 +80,9 @@ jobs:
           body: |
             Prévia da versão ${{ github.run_number }}: compilou e passou nos testes unitários.
             Os testes no emulador ainda podem estar rodando. A versão final fica em "apk-latest".
-          files: legenda-tradutor-previa.apk
+          files: |
+            legenda-tradutor-leve-previa.apk
+            legenda-tradutor-completo-previa.apk
 
   e2e:
     name: Testes no emulador
@@ -87,7 +104,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Compilar APKs de teste (com x86_64)
-        run: gradle assembleDebug assembleDebugAndroidTest -PincludeX86=true --no-daemon
+        run: gradle assembleCompletoDebug assembleCompletoDebugAndroidTest -PincludeX86=true --no-daemon
       - name: Rodar no emulador (Android 14)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -110,13 +127,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
-      - run: mv app-debug.apk legenda-tradutor.apk
+      - run: |
+          mv leve/debug/app-leve-debug.apk legenda-tradutor-leve.apk
+          mv completo/debug/app-completo-debug.apk legenda-tradutor-completo.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
           name: "Legenda Tradutor — versão ${{ github.run_number }}"
           body: |
-            Baixe **legenda-tradutor.apk** abaixo pelo celular e instale.
+            **legenda-tradutor-leve.apk**: instala direto pelo celular.
+            **legenda-tradutor-completo.apk**: tem ⟲ 5s, "pausou, traduziu" e modo Netflix; instale pelo computador (`adb install`), porque o Play Protect bloqueia pelo navegador.
             Versão ${{ github.run_number }} — passou nos testes unitários e nos testes no emulador.
-          files: legenda-tradutor.apk
+          files: |
+            legenda-tradutor-leve.apk
+            legenda-tradutor-completo.apk
           make_latest: true

@@ -92,10 +92,13 @@ class MainActivity : Activity() {
                 { checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
                 { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) })
         }
-        permissionRow("Controlar o player", "Para voltar 5s e para “pausou, traduziu”. Ative “Legenda Tradutor” em Acesso a notificações.",
+        if (!BuildConfig.COMPLETO) column.addView(label(
+            "Versão leve: ⟲ 5s, “pausou, traduziu” e modo Netflix ficam na versão completa " +
+                "(o Play Protect bloqueia essa versão pelo navegador; instale pelo computador).", 13f, Color.parseColor("#FFB86B")), lp(top = 8))
+        if (BuildConfig.COMPLETO) permissionRow("Controlar o player", "Para voltar 5s e para “pausou, traduziu”. Ative “Legenda Tradutor” em Acesso a notificações.",
             { MediaControl.hasSessionAccess(this) },
             { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
-        permissionRow("Ler por acessibilidade (Netflix e apps protegidos)",
+        if (BuildConfig.COMPLETO) permissionRow("Ler por acessibilidade (Netflix e apps protegidos)",
             "Plano B quando o app bloqueia a captura: lê o texto da legenda. Ative “Legenda Tradutor (ler legenda)” em Acessibilidade > Apps instalados.",
             { SubtitleAccessibilityService.isEnabled(this) },
             { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })

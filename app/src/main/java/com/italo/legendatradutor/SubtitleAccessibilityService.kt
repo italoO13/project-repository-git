@@ -21,6 +21,7 @@ class SubtitleAccessibilityService : AccessibilityService() {
             private set
 
         fun isEnabled(context: Context): Boolean {
+            if (!BuildConfig.COMPLETO) return false
             val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
             val me = ComponentName(context, SubtitleAccessibilityService::class.java)
             return enabled.split(":").any { ComponentName.unflattenFromString(it) == me }

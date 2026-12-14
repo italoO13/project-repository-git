@@ -28,6 +28,7 @@ object MediaControl {
     fun listenerComponent(context: Context) = ComponentName(context, MediaListenerService::class.java)
 
     fun hasSessionAccess(context: Context): Boolean {
+        if (!BuildConfig.COMPLETO) return false
         val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false
         return enabled.split(":").any { ComponentName.unflattenFromString(it) == listenerComponent(context) }
     }

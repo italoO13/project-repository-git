@@ -354,6 +354,8 @@ class OverlayService : Service(), PanelView.Actions {
                 sentence + if (lastSource == "acessibilidade") "  (lida pela acessibilidade)" else "")
             val note = when {
                 readNow -> null
+                black && !BuildConfig.COMPLETO ->
+                    "Este app bloqueia a captura (DRM). Para ele, instale a versão completa."
                 black && !SubtitleAccessibilityService.isEnabled(this) ->
                     "Este app bloqueia a captura (DRM). Ative “Ler por acessibilidade” na tela inicial."
                 black -> "App protegido: a acessibilidade também não achou a legenda. Tente as legendas instantâneas do celular."
@@ -548,7 +550,8 @@ class OverlayService : Service(), PanelView.Actions {
         closePanel(resume = false)
         pauseDetector.markOwnPause(SystemClock.elapsedRealtime())
         if (!MediaControl.rewindAndPlay(this)) {
-            if (!MediaControl.hasSessionAccess(this)) toast("Para voltar 5s, ative “Controlar o player” na tela inicial do app")
+            if (!BuildConfig.COMPLETO) toast("Voltar 5s só na versão completa do app")
+            else if (!MediaControl.hasSessionAccess(this)) toast("Para voltar 5s, ative “Controlar o player” na tela inicial do app")
             else toast("Este player não deixa voltar 5s")
             MediaControl.resume(this, playing)
         }

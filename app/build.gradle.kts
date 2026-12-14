@@ -23,6 +23,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures { buildConfig = true }
+
+    // "leve": instala direto pelo navegador. "completo": tem acessibilidade e controle do player
+    // (o Play Protect no Brasil bloqueia isso vindo do navegador; instale pelo computador).
+    flavorDimensions += "tipo"
+    productFlavors {
+        create("leve") {
+            dimension = "tipo"
+            buildConfigField("boolean", "COMPLETO", "false")
+        }
+        create("completo") {
+            dimension = "tipo"
+            buildConfigField("boolean", "COMPLETO", "true")
+        }
+    }
+
     signingConfigs {
         getByName("debug") {
             // Chave fixa: assim cada APK novo instala por cima do anterior.

@@ -7,8 +7,8 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
-adb install -r -g app/build/outputs/apk/debug/app-debug.apk
-adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r -g app/build/outputs/apk/completo/debug/app-completo-debug.apk
+adb install -r -g app/build/outputs/apk/androidTest/completo/debug/app-completo-debug-androidTest.apk
 adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am instrument -w -r ${PKG}.test/androidx.test.runner.AndroidJUnitRunner > ci-out/instrument.txt 2>&1
