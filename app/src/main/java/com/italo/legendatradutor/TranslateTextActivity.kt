@@ -43,7 +43,7 @@ class TranslateTextActivity : Activity(), PanelView.Actions {
         if (text.isEmpty()) { finish(); return }
         state.level = if (prefs.helpLevel == HelpLevel.HINTS_FIRST) HelpLevel.HINTS_FIRST else HelpLevel.FULL
         state.open(listOf(text.take(600)), readNow = true)
-        panel = PanelView(this, this)
+        panel = PanelView(this, this).apply { compact = false }
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.argb(90, 0, 0, 0))
             setOnClickListener { finish() } // tocar fora fecha
@@ -126,6 +126,7 @@ class TranslateTextActivity : Activity(), PanelView.Actions {
         })
     }
 
+    override fun onExpand() {}
     override fun onRewind() = finish()
     override fun onContinue() = finish()
     override fun onCycleLevel() {

@@ -1,0 +1,67 @@
+package com.italo.legendatradutor.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Casos reais do YouTube pausado (controles na tela), reproduzidos com "imagens" sintéticas. */
+class CaptionLookTest {
+
+    private val w = 1080
+    private val h = 2400
+    private val subtitle = OcrLine("and just willing to do demonic shits.", 225, 565, 935, 620)
+    private val chapterRow = OcrLine("1:32 / 17:42 The year of experiments", 40, 660, 790, 720)
+
+    /** Legenda = caixa preta com letras brancas; resto = vídeo (tons médios variados). */
+    private val lum: (Int, Int) -> Int = { x, y ->
+        when {
+            y in 565..620 && x in 225..935 -> if ((x / 7 + y / 5) % 5 == 0) 245 else 15
+            y in 660..720 && x in 290..790 -> if ((x / 7 + y / 5) % 5 == 0) 240 else 110   // pílula cinza do capítulo
+            else -> 90 + ((x * 31 + y * 17) % 80)
+        }
+    }
+
+    private fun score(l: OcrLine) = CaptionLook.score(l, lum, w, h)
+
+    @Test
+    fun `legenda tem nota maior que a linha do tempo e capitulo`() {
+        assertTrue(score(subtitle) > score(chapterRow) + 0.2)
+    }
+
+    @Test
+    fun `youtube pausado em pe - escolhe a legenda e nao o capitulo`() {
+        val zone = SubtitleZone.portraitFor(w, h)
+        val picked = SubtitleSelector.select(listOf(subtitle, chapterRow), w, h, zone) { score(it) }
+        assertEquals(listOf(subtitle.text), picked.map { it.text })
+    }
+
+    @Test
+    fun `tira o relogio do texto`() {
+        assertEquals("The year of experiments", SubtitleSelector.stripTimestamps("0:59 / 17:42 The year of experiments"))
+        assertEquals("Hello", SubtitleSelector.stripTimestamps("Hello 1:02:33"))
+    }
+
+    @Test
+    fun `botoes do player nao sao legenda`() {
+        assertTrue(SubtitleSelector.looksLikeUi("CC"))
+        assertTrue(SubtitleSelector.looksLikeUi("HD"))
+        assertTrue(!SubtitleSelector.looksLikeUi("Yeah."))
+        val lines = listOf(OcrLine("CC", 1000, 800, 1100, 850))
+        assertTrue(SubtitleSelector.select(lines, 2400, 1080, SubtitleZone.DEFAULT_LANDSCAPE).isEmpty())
+    }
+
+    @Test
+    fun `deitado com controles - legenda no meio e capitulo embaixo`() {
+        val lw = 2400; val lh = 1080
+        val sub = OcrLine("It's making me much more manic", 920, 700, 1660, 760)
+        val chap = OcrLine("1:30 / 17:42 The year of experiments", 200, 820, 900, 880)
+        val l: (Int, Int) -> Int = { x, y ->
+            when {
+                y in 700..760 && x in 920..1660 -> if ((x / 7 + y / 5) % 5 == 0) 245 else 15
+                else -> 90 + ((x * 31 + y * 17) % 80)
+            }
+        }
+        val picked = SubtitleSelector.select(listOf(sub, chap), lw, lh, SubtitleZone.DEFAULT_LANDSCAPE) { CaptionLook.score(it, l, lw, lh) }
+        assertEquals(listOf(sub.text), picked.map { it.text })
+    }
+}

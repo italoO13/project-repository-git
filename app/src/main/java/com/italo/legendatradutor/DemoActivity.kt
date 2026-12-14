@@ -37,6 +37,8 @@ class DemoActivity : Activity() {
         const val EXTRA_LANDSCAPE = "landscape"
         /** Imita a Netflix: a tela sai preta na captura (FLAG_SECURE). */
         const val EXTRA_SECURE = "secure"
+        /** Ao pausar, mostra controles como o YouTube (tempo, capítulo, CC, play). Padrão: sim. */
+        const val EXTRA_CONTROLS = "controls"
         @Volatile var instance: DemoActivity? = null
             private set
     }
@@ -46,6 +48,10 @@ class DemoActivity : Activity() {
     private lateinit var subtitle: TextView
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var video: FrameLayout
+    private lateinit var controls: View
+    private lateinit var timeLabel: TextView
+    private var showControls = true
     @Volatile var positionMs = 0L
         private set
     @Volatile var playing = true
@@ -123,7 +129,8 @@ class DemoActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0F0F0F"))
         }
-        val video = FrameLayout(this).apply {
+        showControls = intent.getBooleanExtra(EXTRA_CONTROLS, true)
+        video = FrameLayout(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A2F4F"), Color.parseColor("#14324A")))
             setOnClickListener { userTogglePause() } // tocar no vídeo pausa, como no YouTube
         }
@@ -143,6 +150,27 @@ class DemoActivity : Activity() {
         video.addView(subtitle, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = dp(if (landscape) 28 else 14); leftMargin = dp(24); rightMargin = dp(24)
         })
+        // Controles "estilo YouTube" (só aparecem pausado): tempo + capítulo logo abaixo da legenda, CC e play.
+        controls = FrameLayout(this).apply {
+            setBackgroundColor(Color.argb(70, 0, 0, 0))
+            val cc = TextView(this@DemoActivity).apply {
+                text = "CC"; setTextColor(Color.BLACK); textSize = 14f; setBackgroundColor(Color.WHITE); setPadding(dp(6), dp(2), dp(6), dp(2))
+            }
+            addView(cc, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(10); rightMargin = dp(60) })
+            addView(TextView(this@DemoActivity).apply { text = "▶"; textSize = 44f; setTextColor(Color.WHITE) },
+                FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            val row = LinearLayout(this@DemoActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            timeLabel = TextView(this@DemoActivity).apply { setTextColor(Color.WHITE); textSize = 14f }
+            row.addView(timeLabel)
+            row.addView(TextView(this@DemoActivity).apply {
+                text = "The year of experiments  ›"; setTextColor(Color.WHITE); textSize = 14f
+                background = GradientDrawable().apply { setColor(Color.argb(150, 70, 70, 70)); cornerRadius = dp(14).toFloat() }
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+            }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12) })
+            addView(row, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { leftMargin = dp(14); bottomMargin = dp(4) })
+            visibility = View.GONE
+        }
+        video.addView(controls, FrameLayout.LayoutParams(-1, -1))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
         if (landscape) {
             video.addView(progress, FrameLayout.LayoutParams(-1, dp(6), Gravity.BOTTOM))
@@ -197,7 +225,15 @@ class DemoActivity : Activity() {
         )
     }
 
+    /** Base do vídeo na tela (para os testes conferirem que o cartão não cobre o vídeo). */
+    fun videoBottomOnScreen(): Int { val xy = IntArray(2); video.getLocationOnScreen(xy); return xy[1] + video.height }
+
     private fun render() {
+        if (::controls.isInitialized) {
+            controls.visibility = if (!playing && showControls) View.VISIBLE else View.GONE
+            val t = (positionMs % DemoScript.durationMs) / 1000
+            timeLabel.text = "%d:%02d / 17:42".format(t / 60, t % 60)
+        }
         val text = currentSubtitle()
         subtitle.text = text ?: ""
         subtitle.visibility = if (text == null) View.INVISIBLE else View.VISIBLE

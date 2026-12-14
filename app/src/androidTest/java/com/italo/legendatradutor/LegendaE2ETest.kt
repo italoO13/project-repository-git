@@ -111,7 +111,7 @@ class LegendaE2ETest {
         throw AssertionError("Tempo esgotado esperando: $what")
     }
 
-    private fun openDemo(startMs: Long, paused: Boolean, landscape: Boolean = false): DemoActivity {
+    private fun openDemo(startMs: Long, paused: Boolean, landscape: Boolean = false, controls: Boolean = true): DemoActivity {
         DemoActivity.instance?.let { d -> onMain { d.finish() } }
         Thread.sleep(500)
         val i = Intent(ctx, DemoActivity::class.java)
@@ -119,6 +119,7 @@ class LegendaE2ETest {
             .putExtra(DemoActivity.EXTRA_START_MS, startMs)
             .putExtra(DemoActivity.EXTRA_PAUSED, paused)
             .putExtra(DemoActivity.EXTRA_LANDSCAPE, landscape)
+            .putExtra(DemoActivity.EXTRA_CONTROLS, controls)
         ctx.startActivity(i)
         waitUntil("demo aberto", 10_000) { DemoActivity.instance != null }
         Thread.sleep(if (landscape) 2500 else 1200)
@@ -159,7 +160,7 @@ class LegendaE2ETest {
     fun t01_ocrLeLegendaComCelularEmPe() {
         Prefs(ctx).resetZone(false)
         val line = DemoScript.lines[0]
-        openDemo(line.startMs + 500, paused = true)
+        openDemo(line.startMs + 500, paused = true, controls = false)
         screenshot("01_demo_em_pe")
         assertSimilar(line.text, readSubtitleNow(false))
     }
@@ -168,7 +169,7 @@ class LegendaE2ETest {
     fun t02_ocrLeLegendaComCelularDeitado() {
         Prefs(ctx).resetZone(true)
         val line = DemoScript.lines[4]
-        val demo = openDemo(line.startMs + 500, paused = true, landscape = true)
+        val demo = openDemo(line.startMs + 500, paused = true, landscape = true, controls = false)
         screenshot("02_demo_deitado")
         assertSimilar(line.text, readSubtitleNow(true))
         onMain { demo.finish() }
@@ -229,11 +230,26 @@ class LegendaE2ETest {
         assertSimilar(expected, mainValue { service.panelState.current() })
         val sentence = mainValue { service.panelState.current()!! }
 
+        // Cartão rápido: fica abaixo do vídeo, sem cobri-lo.
+        assertTrue("deveria abrir o cartão rápido", !service.panelExpanded)
+        Thread.sleep(400)
+        val card = mainValue { service.panelRectOnScreen() }!!
+        val videoBottom = mainValue { demo.videoBottomOnScreen() }
+        Log.i(TAG, "cartão: $card vídeo termina em $videoBottom")
+        assertTrue("o cartão não pode cobrir o vídeo (cartão começa em ${card.top}, vídeo termina em $videoBottom)", card.top >= videoBottom - 6)
+
         // ---- Dica em duas etapas: primeiro só as palavras difíceis.
         assertFalse(mainValue { service.panelState.showFullTranslation })
         waitUntil("dicas traduzidas", 240_000) { service.panel?.shownHints?.let { it.isNotEmpty() && !it.contains("…") } == true }
         Log.i(TAG, "dicas: ${service.panel?.shownHints}")
         screenshot("11_painel_dicas")
+
+        // Painel completo ("⤢ Mais"): em pé, também fica abaixo do vídeo.
+        onMain { service.onExpand() }
+        Thread.sleep(500)
+        val full = mainValue { service.panelRectOnScreen() }!!
+        assertTrue("o painel completo não pode cobrir o vídeo", full.top >= videoBottom - 6)
+        screenshot("11b_painel_completo_em_pe")
 
         onMain { service.onReveal() }
         waitUntil("tradução da frase", 60_000) { service.panel?.shownTranslation?.let { !it.startsWith("Não consegui") } == true }
@@ -283,10 +299,19 @@ class LegendaE2ETest {
         assertTrue("deveria ter voltado ~5s ($before -> $after)", after in (before - 5600)..(before - 3800))
 
         // ---- "Pausou, traduziu": você pausa no player e o painel abre sozinho.
+        // O demo mostra controles "estilo YouTube" ao pausar; o app não pode ler o tempo/capítulo no lugar da legenda.
         Thread.sleep(3000)
+        waitUntil("legenda na tela (pausa)", 30_000) {
+            val pos = demo.positionMs % DemoScript.durationMs
+            DemoScript.lines.any { pos in it.startMs until it.endMs && it.endMs - pos > 2500 }
+        }
+        Thread.sleep(1500) // deixa a memória contínua ler a frase tocando
         onMain { demo.userTogglePause() }
+        val pausedOn = demo.currentSubtitle()
         waitUntil("painel abrir sozinho ao pausar", 90_000) { service.panelOpen }
         screenshot("15_pausou_traduziu")
+        Log.i(TAG, "pausou: fonte=${service.lastSource} leu=${mainValue { service.panelState.current() }}")
+        assertSimilar(pausedOn, mainValue { service.panelState.current() })
         // Dar play no próprio player fecha o painel.
         onMain { demo.userTogglePause() }
         waitUntil("painel fechar ao dar play no player", 8_000) { !service.panelOpen }
@@ -332,6 +357,15 @@ class LegendaE2ETest {
         screenshot("18_legenda_dupla_posicao")
         assertNotNull(dualBottom)
         assertTrue("a tradução deveria ficar acima da legenda (base $dualBottom, legenda $subTop)", dualBottom!! <= subTop + 4)
+        // Arrastar a legenda dupla 300 px para cima: a posição é guardada e respeitada.
+        onMain { service.moveDualBy(0, -300) }
+        Thread.sleep(300)
+        val moved = mainValue { service.dualBottomOnScreen() }
+        Log.i(TAG, "legenda dupla arrastada: $dualBottom -> $moved")
+        assertTrue("deveria ter subido ~300 px", moved != null && moved in (dualBottom - 320)..(dualBottom - 280))
+        assertEquals("o deslocamento deveria ficar guardado", -300, prefs.dualOffsetY)
+        screenshot("19_legenda_dupla_arrastada")
+        onMain { service.resetDualPosition() }
         onMain { demo.speed = 1f; demo.setPlaying(true) }
         prefs.autoOpenOnPause = true
         onMain { service.setLevel(HelpLevel.HINTS_FIRST) }

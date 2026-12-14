@@ -163,7 +163,13 @@ class MainActivity : Activity() {
             OverlayService.instance?.setLevel(level)
         }
         column.addView(group)
+        check("Toque rápido: só um cartão com a tradução, fora do vídeo (⤢ Mais abre o resto)", prefs.quickCard) { prefs.quickCard = it }
         check("“Pausou, traduziu”: abrir a tradução quando eu pausar o vídeo", prefs.autoOpenOnPause) { prefs.autoOpenOnPause = it }
+        column.addView(label("Modo cansado: arraste a legenda dupla para onde quiser; toque duas vezes nela para voltar ao automático.", 13f, Color.parseColor("#9FB3C8")), lp(top = 4))
+        column.addView(smallButton("Voltar a legenda dupla para a posição automática") {
+            prefs.dualOffsetX = 0; prefs.dualOffsetY = 0
+            OverlayService.instance?.resetDualPosition()
+        }, lp(top = 4))
         check("Ler a legenda o tempo todo (últimas frases e tradução instantânea)", prefs.continuousMemory) { prefs.continuousMemory = it }
         check("Botão discreto (fica meio transparente)", prefs.discreetBubble) { prefs.discreetBubble = it }
         check("Mostrar o botão só nos apps de vídeo e leitura", prefs.autoApps) { prefs.autoApps = it }

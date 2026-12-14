@@ -20,6 +20,13 @@ object OverlayMath {
         return (subtitleBottom + margin).coerceAtMost((screenHeight - dualHeight).coerceAtLeast(0))
     }
 
+    /**
+     * Posição final da legenda dupla: a automática (acima da legenda) + o deslocamento que você arrastou,
+     * sem sair da tela.
+     */
+    fun dualWithOffset(autoY: Int, offsetY: Int, dualHeight: Int, screenHeight: Int): Int =
+        (autoY + offsetY).coerceIn(0, (screenHeight - dualHeight).coerceAtLeast(0))
+
     /** Depois de arrastar, o botão gruda na borda mais próxima. Devolve o x final. */
     fun snapX(x: Int, viewWidth: Int, screenWidth: Int, margin: Int): Int =
         if (x + viewWidth / 2 < screenWidth / 2) margin else screenWidth - viewWidth - margin

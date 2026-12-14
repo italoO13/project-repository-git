@@ -104,6 +104,13 @@ class OverlayService : Service(), PanelView.Actions {
     private var lastScreenBlocks: List<String> = emptyList()
     private var emptyDualTicks = 0
     private var savedCache: Set<String>? = null
+    /** Quando a memória contínua leu uma legenda pela última vez (para o "pausou, traduziu"). */
+    private var lastMemoryAt = 0L
+    /** Painel completo (true) ou cartão rápido (false). */
+    var panelExpanded = false
+        private set
+    private var panelParams: WindowManager.LayoutParams? = null
+    private var preAccessibility: String? = null
 
     /** Para testes: o último resultado lido quando o painel abriu. */
     @Volatile var lastPanelReadNow = false
@@ -170,6 +177,7 @@ class OverlayService : Service(), PanelView.Actions {
             safeUpdate(b, bubbleParams)
         }
         hideDual()
+        panel?.let { placePanel(it) }
     }
 
     override fun onDestroy() {
@@ -309,6 +317,12 @@ class OverlayService : Service(), PanelView.Actions {
         opening = true
         bubble?.alpha = 1f
         bubble?.let { setBubbleStyle(it, BubbleStyle.LOADING) }
+        // Lê o quadro de ANTES da pausa: depois de pausar, o YouTube mostra os controles
+        // (tempo, capítulo, botões) por cima e atrapalha a leitura.
+        val frame = capture?.snapshot()
+        // Na Netflix (captura preta) a leitura é pela acessibilidade: também antes de pausar.
+        preAccessibility = if (SubtitleAccessibilityService.instance != null) readByAccessibility() else null
+        val memoryFresh = SystemClock.elapsedRealtime() - lastMemoryAt < 4000 && history.latest() != null
         if (userPausedItself) {
             wasPlaying = true // você pausou no player: o "Continuar" volta a tocar
         } else {
@@ -317,20 +331,20 @@ class OverlayService : Service(), PanelView.Actions {
         }
         prefs.addStats(opens = 1)
         hideDual()
-        // Espera o quadro pausado chegar antes de ler.
-        main.postDelayed({ readForPanel() }, 350)
+        // Você pausou no player: os controles já estão na tela, então vale mais a última legenda lida tocando.
+        readForPanel(frame, preferMemory = userPausedItself && memoryFresh)
     }
 
-    private fun readForPanel() {
+    private fun readForPanel(frame: Bitmap?, preferMemory: Boolean) {
         // Imagem reduzida (lado maior ≤ 1600 px): o OCR fica bem mais rápido e continua lendo bem a legenda.
-        val bmp = capture?.snapshot()?.let { full ->
+        val bmp = frame?.let { full ->
             val scale = 1600f / maxOf(full.width, full.height)
             if (scale >= 1f) full
             else Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true).also { full.recycle() }
         }
         val ownScale = bmp?.let { it.width.toFloat() / screenSize().first.coerceAtLeast(1) } ?: 1f
         if (bmp == null) {
-            val acc = readByAccessibility()
+            val acc = preAccessibility ?: readByAccessibility()
             if (acc != null) { history.add(acc); lastSource = "acessibilidade"; showPanel(true, null) }
             else showPanel(readNow = false, note = "Não consegui capturar a tela")
             return
@@ -340,13 +354,14 @@ class OverlayService : Service(), PanelView.Actions {
         val black = isBlack(bmp)
         ocr.read(bmp) { reading ->
             val own = ownWindowRects(ownScale)
-            val result = reading?.let { OcrEngine.subtitle(it, zone, own) }
+            val result = reading?.let { OcrEngine.subtitle(it, zone, own, bmp) }
             lastScreenBlocks = reading?.let { OcrEngine.screenBlocks(it, own) } ?: emptyList()
             var sentence = result?.sentence.orEmpty()
             lastSource = "tela"
+            if (preferMemory) { sentence = history.latest().orEmpty(); lastSource = "memória" }
             // Plano B: app protegido (tela preta) ou OCR não achou nada → tenta pela acessibilidade.
             if (sentence.isEmpty()) {
-                readByAccessibility()?.let { sentence = it; lastSource = "acessibilidade" }
+                (preAccessibility ?: readByAccessibility())?.let { sentence = it; lastSource = "acessibilidade" }
             }
             val readNow = sentence.isNotEmpty()
             if (readNow && history.add(sentence)) { prefs.addStats(sentences = 1); sessionStore.add(sentence) }
@@ -406,20 +421,71 @@ class OverlayService : Service(), PanelView.Actions {
         // Letra de música (Spotify...): a tela inteira é letra, então abre direto em "texto da tela".
         val fg = if (ForegroundApp.hasAccess(this)) ForegroundApp.current(this) else null
         if (AppMatcher.isMusic(fg) && lastScreenBlocks.isNotEmpty()) panelState.showScreenText(lastScreenBlocks)
+        panelExpanded = !prefs.quickCard
         val view = panel ?: PanelView(this, this).also { p ->
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.BOTTOM
-                horizontalMargin = 0f
-            }
-            p.setPadding(dp(6), 0, dp(6), dp(6))
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT,
+            )
             wm.addView(p, params)
             panel = p
+            panelParams = params
         }
+        placePanel(view)
         view.render(panelState, note)
         bubble?.let { setBubbleStyle(it, BubbleStyle.OPEN) }
+    }
+
+    /**
+     * Posiciona o cartão/painel sem cobrir o vídeo:
+     * - em pé: logo abaixo do vídeo (o vídeo do YouTube fica no alto);
+     * - deitado, cartão rápido: no alto da tela, estreito (a legenda fica embaixo);
+     * - deitado, painel completo: coluna na lateral direita.
+     */
+    private fun placePanel(view: PanelView) {
+        val params = panelParams ?: return
+        val (w, h) = screenSize()
+        val landscape = w > h
+        view.compact = !panelExpanded
+        if (!landscape) {
+            val videoBottom = (prefs.zone(false, w, h).end * h).toInt()
+            params.gravity = Gravity.TOP or Gravity.START
+            params.x = 0
+            params.y = videoBottom + dp(4)
+            params.width = WindowManager.LayoutParams.MATCH_PARENT
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT
+            view.maxHeightPx = h - params.y - dp(48)
+            view.setPadding(dp(6), 0, dp(6), 0)
+        } else if (!panelExpanded) {
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.x = 0
+            params.y = dp(6)
+            params.width = (w * 0.62f).toInt()
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT
+            view.maxHeightPx = (h * 0.42f).toInt()
+            view.setPadding(0, 0, 0, 0)
+        } else {
+            params.gravity = Gravity.TOP or Gravity.END
+            params.x = 0
+            params.y = 0
+            params.width = (w * 0.46f).toInt()
+            params.height = WindowManager.LayoutParams.MATCH_PARENT
+            view.maxHeightPx = h
+            view.setPadding(0, 0, 0, 0)
+        }
+        safeUpdate(view, params)
+    }
+
+    /** Posição do cartão/painel na tela (para testes): esquerda, topo, direita, base. */
+    fun panelRectOnScreen(): IntRect? = panel?.let { v ->
+        val xy = IntArray(2); v.getLocationOnScreen(xy); IntRect(xy[0], xy[1], xy[0] + v.width, xy[1] + v.height)
+    }
+
+    override fun onExpand() {
+        panelExpanded = true
+        panel?.let { placePanel(it); it.render(panelState) }
     }
 
     fun closePanel(resume: Boolean) {
@@ -428,6 +494,7 @@ class OverlayService : Service(), PanelView.Actions {
         speaker.stop()
         panel?.let { safeRemove(it) }
         panel = null
+        panelParams = null
         panelOpen = false
         opening = false
         bubble?.let { setBubbleStyle(it, BubbleStyle.IDLE) }
@@ -624,7 +691,7 @@ class OverlayService : Service(), PanelView.Actions {
         ocr.read(small) { reading ->
             memoryInFlight = false
             if (reading == null || panelOpen) return@read
-            val result = OcrEngine.subtitle(reading, prefs.zone(landscape, reading.width, reading.height), ownWindowRects(scale))
+            val result = OcrEngine.subtitle(reading, prefs.zone(landscape, reading.width, reading.height), ownWindowRects(scale), small)
             var sentence = result.sentence
             var top = result.selected.minOfOrNull { (it.top / scale).toInt() } ?: 0
             var bottom = result.selected.maxOfOrNull { (it.bottom / scale).toInt() } ?: 0
@@ -642,6 +709,7 @@ class OverlayService : Service(), PanelView.Actions {
                 return@read
             }
             emptyDualTicks = 0
+            lastMemoryAt = SystemClock.elapsedRealtime()
             val isNew = history.add(sentence)
             // Frase nova: tira a tradução antiga da tela na hora (a nova aparece quando ficar pronta).
             if (isNew && tired) hideDual()
@@ -668,13 +736,15 @@ class OverlayService : Service(), PanelView.Actions {
             setPadding(dp(10), dp(4), dp(10), dp(4))
             background = roundedBackground(Color.argb(200, 0, 0, 0), dp(8).toFloat())
         }.also { tv ->
+            // Dá para arrastar a legenda dupla (e tocar duas vezes para voltar à posição automática).
             dualParams = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
             ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
             tv.visibility = View.INVISIBLE
+            attachDualDrag(tv)
             wm.addView(tv, dualParams)
             dual = tv
         }
@@ -684,7 +754,10 @@ class OverlayService : Service(), PanelView.Actions {
             View.MeasureSpec.makeMeasureSpec(v.maxWidth, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
-        dualParams.y = OverlayMath.dualY(subtitleTop, subtitleBottom, v.measuredHeight, dp(6), resources.displayMetrics.heightPixels)
+        val screenH = screenSize().second
+        dualAutoY = OverlayMath.dualY(subtitleTop, subtitleBottom, v.measuredHeight, dp(6), screenH)
+        dualParams.y = OverlayMath.dualWithOffset(dualAutoY, prefs.dualOffsetY, v.measuredHeight, screenH)
+        dualParams.x = prefs.dualOffsetX
         safeUpdate(v, dualParams)
         v.visibility = View.VISIBLE
     }
@@ -692,6 +765,52 @@ class OverlayService : Service(), PanelView.Actions {
     /** Parte de baixo da legenda dupla na tela (para testes). */
     fun dualBottomOnScreen(): Int? = dual?.takeIf { it.visibility == View.VISIBLE }?.let { v ->
         val xy = IntArray(2); v.getLocationOnScreen(xy); xy[1] + v.height
+    }
+
+    private var dualAutoY = 0
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachDualDrag(v: View) {
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var lastTap = 0L; var moved = false
+        v.setOnTouchListener { view, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startX = dualParams.x; startY = dualParams.y; moved = false }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - downX; val dy = e.rawY - downY
+                    if (dx * dx + dy * dy > dp(8) * dp(8)) moved = true
+                    if (moved) {
+                        dualParams.x = (startX + dx).toInt(); dualParams.y = (startY + dy).toInt()
+                        safeUpdate(view, dualParams)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (moved) {
+                        prefs.dualOffsetX = dualParams.x
+                        prefs.dualOffsetY = dualParams.y - dualAutoY
+                    } else {
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastTap < 400) resetDualPosition() // toque duplo: volta ao automático
+                        lastTap = now
+                    }
+                }
+            }
+            true
+        }
+    }
+
+    /** Move a legenda dupla (também usado pelos testes) e guarda a posição. */
+    fun moveDualBy(dx: Int, dy: Int) {
+        val v = dual ?: return
+        dualParams.x += dx; dualParams.y += dy
+        safeUpdate(v, dualParams)
+        prefs.dualOffsetX = dualParams.x
+        prefs.dualOffsetY = dualParams.y - dualAutoY
+    }
+
+    fun resetDualPosition() {
+        prefs.dualOffsetX = 0; prefs.dualOffsetY = 0
+        dual?.let { dualParams.x = 0; dualParams.y = dualAutoY; safeUpdate(it, dualParams) }
+        toast("Legenda dupla de volta à posição automática")
     }
 
     /** Texto mostrado na legenda dupla (para testes). */
@@ -735,7 +854,7 @@ class OverlayService : Service(), PanelView.Actions {
         }
         // Mesmo escondida, a área da legenda dupla é ignorada: o último quadro pode ainda mostrá-la.
         dual?.takeIf { it.width > 0 }?.let {
-            val left = (resources.displayMetrics.widthPixels - it.width) / 2
+            val left = (screenSize().first - it.width) / 2 + dualParams.x
             rects += IntRect(left, dualParams.y, left + it.width, dualParams.y + it.height)
         }
         badge?.takeIf { it.visibility == View.VISIBLE }?.let {

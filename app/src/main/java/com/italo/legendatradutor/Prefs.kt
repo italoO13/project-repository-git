@@ -53,6 +53,19 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("auto_apps", true)
         set(value) = sp.edit().putBoolean("auto_apps", value).apply()
 
+    /** Toque rápido: só um cartão com a tradução (⤢ Mais abre o painel completo). */
+    var quickCard: Boolean
+        get() = sp.getBoolean("quick_card", true)
+        set(value) = sp.edit().putBoolean("quick_card", value).apply()
+
+    /** Deslocamento da legenda dupla que você arrastou (0,0 = posição automática). */
+    var dualOffsetX: Int
+        get() = sp.getInt("dual_dx", 0)
+        set(value) = sp.edit().putInt("dual_dx", value).apply()
+    var dualOffsetY: Int
+        get() = sp.getInt("dual_dy", 0)
+        set(value) = sp.edit().putInt("dual_dy", value).apply()
+
     var discreetBubble: Boolean
         get() = sp.getBoolean("discreet", true)
         set(value) = sp.edit().putBoolean("discreet", value).apply()

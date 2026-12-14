@@ -20,6 +20,13 @@ class OverlaysTest {
     }
 
     @Test
+    fun `legenda dupla respeita o deslocamento e nao sai da tela`() {
+        assertEquals(500 - 200, OverlayMath.dualWithOffset(500, -200, 60, 2400))
+        assertEquals(0, OverlayMath.dualWithOffset(100, -500, 60, 2400))
+        assertEquals(2400 - 60, OverlayMath.dualWithOffset(2300, 500, 60, 2400))
+    }
+
+    @Test
     fun `botao gruda na borda mais proxima`() {
         assertEquals(8, OverlayMath.snapX(100, 120, 1080, 8))
         assertEquals(1080 - 120 - 8, OverlayMath.snapX(700, 120, 1080, 8))

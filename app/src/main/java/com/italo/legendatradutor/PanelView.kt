@@ -54,7 +54,14 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         fun onRewind()
         fun onContinue()
         fun onCycleLevel()
+        /** Do cartão rápido para o painel completo. */
+        fun onExpand()
     }
+
+    /** Cartão rápido (só a tradução) ou painel completo. */
+    var compact = true
+    /** Altura máxima em pixels (o serviço calcula para não cobrir o vídeo). */
+    var maxHeightPx = 0
 
     private val header = context.label("", 12f, Color.parseColor("#9FB3C8"))
     private val sentenceView = TextView(context).apply {
@@ -90,6 +97,15 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         background = roundedBackground(Color.parseColor("#2E7D32"), context.dp(18).toFloat())
         setTypeface(typeface, Typeface.BOLD)
     }
+    // Botões do cartão rápido
+    private val moreButton = context.smallButton("⤢ Mais") { actions.onExpand() }
+    private val quickRewind = context.smallButton("⟲ 5s") { actions.onRewind() }
+    private val quickContinue = context.smallButton("▶") { actions.onContinue() }.apply {
+        background = roundedBackground(Color.parseColor("#2E7D32"), context.dp(18).toFloat())
+    }
+    private lateinit var row1Scroll: View
+    private lateinit var row2: View
+    private lateinit var quickRow: View
 
     // Para os testes e para não aplicar tradução velha numa frase nova.
     var shownSentence: String? = null
@@ -138,21 +154,42 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         listOf(olderButton, newerButton, simplifyButton, shadowButton, speakButton, explainButton, grammarButton, screenButton, backButton).forEach {
             row1.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         }
-        gap(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(row1) }, 10)
+        row1Scroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(row1) }
+        gap(row1Scroll, 10)
 
-        val row2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(rewindButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = context.dp(8) })
-        row2.addView(continueButton, LinearLayout.LayoutParams(0, -2, 2f))
-        gap(row2, 8)
+        val r2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        r2.addView(rewindButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = context.dp(8) })
+        r2.addView(continueButton, LinearLayout.LayoutParams(0, -2, 2f))
+        row2 = r2
+        gap(r2, 8)
+
+        val q = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+        q.addView(moreButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
+        q.addView(quickRewind, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
+        q.addView(quickContinue, LinearLayout.LayoutParams(context.dp(56), -2))
+        quickRow = q
+        gap(q, 6)
         addView(column)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val maxH = (resources.displayMetrics.heightPixels * 0.62f).toInt()
+        val maxH = if (maxHeightPx > 0) maxHeightPx else (resources.displayMetrics.heightPixels * 0.62f).toInt()
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
     }
 
+    private fun applyMode() {
+        row1Scroll.visibility = if (compact) View.GONE else View.VISIBLE
+        row2.visibility = if (compact) View.GONE else View.VISIBLE
+        quickRow.visibility = if (compact) View.VISIBLE else View.GONE
+        levelButton.visibility = if (compact) View.GONE else View.VISIBLE
+        header.visibility = if (compact) View.GONE else View.VISIBLE
+        sentenceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 16f else 21f)
+        translationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 16f else 17f)
+        background = roundedBackground(Color.parseColor(if (compact) "#E6101828" else "#F2101828"), context.dp(18).toFloat())
+    }
+
     fun render(state: PanelState, statusNote: String? = null) {
+        applyMode()
         val sentence = state.current()
         levelButton.text = when (state.level) {
             HelpLevel.HINTS_FIRST -> "Ajuda: dica"
