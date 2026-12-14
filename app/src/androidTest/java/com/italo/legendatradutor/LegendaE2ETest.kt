@@ -323,6 +323,8 @@ class LegendaE2ETest {
             val cur = demo.currentSubtitle()
             cur != null && service.dualText() != null && service.dualText() == translations[cur]
         }
+        // Pausa para medir sem o "pausou, traduziu" abrir o painel (que, corretamente, esconde a legenda dupla).
+        prefs.autoOpenOnPause = false
         onMain { demo.setPlaying(false) }
         val dualBottom = mainValue { service.dualBottomOnScreen() }
         val subTop = mainValue { demo.subtitleTopOnScreen() }
@@ -331,6 +333,7 @@ class LegendaE2ETest {
         assertNotNull(dualBottom)
         assertTrue("a tradução deveria ficar acima da legenda (base $dualBottom, legenda $subTop)", dualBottom!! <= subTop + 4)
         onMain { demo.speed = 1f; demo.setPlaying(true) }
+        prefs.autoOpenOnPause = true
         onMain { service.setLevel(HelpLevel.HINTS_FIRST) }
         waitUntil("legenda dupla sumir", 5_000) { service.dualText() == null }
 
