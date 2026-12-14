@@ -42,11 +42,12 @@ fun Context.smallButton(text: String, onClick: (View) -> Unit): Button =
     }
 
 object CommonWords {
-    @Volatile private var cache: Set<String>? = null
+    @Volatile private var cache: List<String>? = null
 
-    fun get(context: Context): Set<String> = cache ?: synchronized(this) {
+    /** Da mais comum para a menos comum. */
+    fun get(context: Context): List<String> = cache ?: synchronized(this) {
         cache ?: context.assets.open("common_words.txt").bufferedReader().readLines()
-            .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toHashSet().also { cache = it }
+            .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.also { cache = it }
     }
 }
 

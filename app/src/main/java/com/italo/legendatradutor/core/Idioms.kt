@@ -163,7 +163,7 @@ object Idioms {
         "zone out" to "viajar, se distrair",
     ).map { (p, m) -> Idiom(p, m) }
 
-    private val irregular = mapOf(
+    internal val irregular = mapOf(
         "got" to "get", "gotten" to "get", "went" to "go", "gone" to "go", "came" to "come", "took" to "take",
         "taken" to "take", "made" to "make", "gave" to "give", "given" to "give", "ran" to "run", "kept" to "keep",
         "fell" to "fall", "fallen" to "fall", "broke" to "break", "broken" to "break", "brought" to "bring",

@@ -10,6 +10,8 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import com.italo.legendatradutor.core.AiPrompts
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.HintPick
+import com.italo.legendatradutor.core.LearnerLevel
 import com.italo.legendatradutor.core.PanelState
 import com.italo.legendatradutor.core.WordDiff
 
@@ -67,8 +69,9 @@ class TranslateTextActivity : Activity(), PanelView.Actions {
 
     override fun translate(text: String, onResult: (String?) -> Unit) = translator.translate(text, onResult)
     override fun savedWords(): Set<String> = vocab.savedWords()
-    override fun commonWords(): Set<String> = CommonWords.get(this)
-    override fun isHard(word: String): Boolean = WordStatsStore.get(this).isHard(word, commonWords())
+    override fun hints(sentence: String): HintPick = WordStatsStore.get(this).hints(sentence)
+    override fun learnerLevel(): LearnerLevel = prefs.learnerLevel
+    override fun onCycleLearnerLevel() { prefs.learnerLevel = prefs.learnerLevel.next(); rerender() }
     override fun onKnowWord() {
         val w = state.selectedWord ?: return
         WordStatsStore.get(this).markKnown(w); WordStatsStore.get(this).flush()

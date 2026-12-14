@@ -28,6 +28,7 @@ Em `app/src/main/java/com/italo/legendatradutor/`:
 - `ScreenCapture.kt`: MediaProjection com tela virtual quadrada fixa, recortada no snapshot, para a rotação não distorcer.
 - `SubtitleAccessibilityService.kt` (completo): lê o texto da legenda, ignora botões pequenos; segurar volume − = tradução rápida com volta automática; segurar volume + = explicação; toque curto muda o volume.
 - `OcrEngine.kt`, `MediaControl.kt`, `Prefs.kt`, `MainActivity.kt` (ajustes), `DemoActivity.kt` (player falso para testes).
+- `core/HintLevel.kt`: "Seu inglês" (Iniciante/Médio/Avançado): palavras presumidas conhecidas, máximo de dicas por frase e % de compreensão. `common_words.txt` precisa continuar em ordem de frequência.
 - `core/SubtitleZone.kt`: escolhe qual texto é a legenda (zona da tela, tira relógio do player, rejeita pílulas de UI e setas, dá nota de "cara de legenda" e usa `LanguageGuess` para recusar menus em português).
 
 ## Ambiente (Linux)

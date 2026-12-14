@@ -25,6 +25,7 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.LearnerLevel
 import com.italo.legendatradutor.core.ReviewScheduler
 
 /** Tela inicial: ligar o botão, progresso, atalhos, como a tradução aparece, permissões, IA e ajustes. */
@@ -175,6 +176,16 @@ class MainActivity : Activity() {
         desc.text = levelDescription(prefs.helpLevel)
         card.addView(desc, lp(top = 6))
         divider(card)
+        card.addView(text("Seu inglês", 14f, C.text, bold = true))
+        val englishDesc = text(learnerDescription(prefs.learnerLevel), 12f, C.muted)
+        card.addView(segmented(LearnerLevel.entries.map { it.label }, prefs.learnerLevel.ordinal) { i ->
+            val level = LearnerLevel.entries[i]
+            prefs.learnerLevel = level
+            OverlayService.instance?.setLearnerLevel(level)
+            englishDesc.text = learnerDescription(level)
+        }, lp(top = 8))
+        card.addView(englishDesc, lp(top = 6))
+        divider(card)
         switchRow(card, "Toque rápido", "Só um cartão com a tradução, fora do vídeo. “⤢ Mais” abre o resto.", prefs.quickCard) { prefs.quickCard = it }
         switchRow(card, "Pausou, traduziu", "Ao pausar o vídeo no próprio player, a tradução abre sozinha.", prefs.autoOpenOnPause) { prefs.autoOpenOnPause = it }
         if (BuildConfig.COMPLETO) switchRow(card, "Atalhos no volume",
@@ -192,6 +203,12 @@ class MainActivity : Activity() {
         }, lp(top = 8))
         column.addView(card)
     }
+
+    private fun learnerDescription(level: LearnerLevel) = when (level) {
+        LearnerLevel.BEGINNER -> "Mais dicas: até ${level.maxHints} por frase, inclusive palavras do dia a dia."
+        LearnerLevel.INTERMEDIATE -> "Até ${level.maxHints} dicas por frase; o vocabulário básico fica sem tradução."
+        LearnerLevel.ADVANCED -> "Só o que é raro: até ${level.maxHints} dicas por frase."
+    } + " Palavras que você consulta continuam aparecendo até fixar."
 
     private fun levelDescription(level: HelpLevel) = when (level) {
         HelpLevel.HINTS_FIRST -> "Primeiro só as palavras difíceis; depois, se quiser, a frase inteira."

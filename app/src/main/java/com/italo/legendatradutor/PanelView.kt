@@ -21,6 +21,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.italo.legendatradutor.core.FalseCognates
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.HintPick
+import com.italo.legendatradutor.core.LearnerLevel
 import com.italo.legendatradutor.core.Idioms
 import com.italo.legendatradutor.core.ShadowResult
 import com.italo.legendatradutor.core.WordDiff
@@ -38,9 +40,10 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     interface Actions {
         fun translate(text: String, onResult: (String?) -> Unit)
         fun savedWords(): Set<String>
-        fun commonWords(): Set<String>
-        /** Dificuldade adaptativa (o que você já sabe). */
-        fun isHard(word: String): Boolean
+        /** Dicas da frase no nível de inglês escolhido (e no que você já sabe). */
+        fun hints(sentence: String): HintPick
+        fun learnerLevel(): LearnerLevel
+        fun onCycleLearnerLevel()
         /** "✓ Já sei" na palavra selecionada. */
         fun onKnowWord()
         fun onWord(word: String)
@@ -109,6 +112,9 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     private val screenButton = context.smallButton("📄 Texto da tela") { actions.onScreenText() }
     private val backButton = context.smallButton("‹ Voltar à legenda") { actions.onBackToSubtitles() }
     private val levelButton = context.smallButton("") { actions.onCycleLevel() }
+    private val englishButton = context.smallButton("") { actions.onCycleLearnerLevel() }
+    private val coverageView = context.label("", 12f, Color.parseColor("#9FB3C8"))
+    private var shownLevel: LearnerLevel? = null
     private val rewindButton = context.smallButton("⟲ Frase") { actions.onRewind() }
     private val continueButton = context.smallButton("Continuar ▶") { actions.onContinue() }.apply {
         background = roundedBackground(Color.parseColor("#2E7D32"), context.dp(18).toFloat())
@@ -164,12 +170,14 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         column.addView(countdown, LinearLayout.LayoutParams(-1, context.dp(3)).apply { bottomMargin = context.dp(4) })
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(header, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(englishButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         top.addView(levelButton)
         gap(top, 0)
         gap(sentenceView, 8)
         gap(idiomsView, 4)
         gap(falseFriendsView, 4)
         gap(hintsView)
+        gap(coverageView, 2)
         column.addView(revealButton, LinearLayout.LayoutParams(-2, -2).apply { topMargin = context.dp(6) })
         gap(translationView)
         wordRow.addView(wordView, LinearLayout.LayoutParams(0, -2, 1f))
@@ -213,6 +221,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         row2.visibility = if (compact) View.GONE else View.VISIBLE
         quickRow.visibility = if (compact) View.VISIBLE else View.GONE
         levelButton.visibility = if (compact) View.GONE else View.VISIBLE
+        englishButton.visibility = levelButton.visibility
         header.visibility = if (compact) View.GONE else View.VISIBLE
         sentenceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 16f else 21f)
         translationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 16f else 17f)
@@ -228,6 +237,9 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             HelpLevel.FULL -> "Ajuda: frase"
             HelpLevel.TIRED -> "Ajuda: cansado"
         }
+        val learner = actions.learnerLevel()
+        englishButton.text = "Inglês: ${learner.label.lowercase()}"
+        if (learner != shownLevel) { shownLevel = learner; shownHints = "" }
         header.text = statusNote ?: when {
             state.mode == PanelMode.SCREEN_TEXT -> "Texto da tela — toque num trecho"
             state.fromMemory -> "A legenda já tinha sumido — última frase lida"
@@ -248,7 +260,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             shownSentence = null; shownTranslation = null; shownHints = ""
             sentenceView.text = if (screenMode) "" else "Toque em ‹ Anterior para ver frases antigas, ou em 📄 Texto da tela."
             sentenceView.visibility = if (screenMode) View.GONE else View.VISIBLE
-            listOf(hintsView, revealButton, translationView, wordRow, aiView, falseFriendsView, shadowView, idiomsView).forEach { it.visibility = View.GONE }
+            listOf(hintsView, coverageView, revealButton, translationView, wordRow, aiView, falseFriendsView, shadowView, idiomsView).forEach { it.visibility = View.GONE }
             listOf(simplifyButton, shadowButton, speakButton, explainButton, grammarButton).forEach { it.isEnabled = false; it.alpha = 0.4f }
             return
         }
@@ -276,7 +288,12 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         falseFriendsView.visibility = if (friends.isEmpty()) View.GONE else View.VISIBLE
 
         val saved = actions.savedWords()
-        val hard = if (state.showFullTranslation) emptyList() else WordInsights.hardWords(sentence) { actions.isHard(it) }
+        val pick = if (state.showFullTranslation) null else actions.hints(sentence)
+        val hard = pick?.words.orEmpty()
+        coverageView.visibility = if (pick == null) View.GONE else View.VISIBLE
+        if (pick != null) coverageView.text =
+            if (pick.tough) "Frase puxada: você entende ~${pick.coverage}% sozinho. Vale ver a frase inteira."
+            else "Você entende ~${pick.coverage}% sozinho. Tente antes de ver a frase."
         sentenceView.text = buildSentence(sentence, saved, hard.toSet(), state.selectedWord)
         highlightedSaved = WordInsights.savedIn(sentence, saved)
 

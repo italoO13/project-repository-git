@@ -10,7 +10,10 @@ object WordInsights {
     fun baseForms(word: String): List<String> {
         val w = Tokenizer.normalize(word)
         val forms = mutableListOf(w)
-        if (w.endsWith("'s")) forms += w.dropLast(2)
+        // Contrações: "you're" conta como "you", "didn't" como "did".
+        for (end in listOf("'s", "'re", "'ve", "'ll", "'d", "'m", "n't")) {
+            if (w.endsWith(end) && w.length > end.length) forms += w.dropLast(end.length)
+        }
         if (w.endsWith("ies") && w.length > 4) forms += w.dropLast(3) + "y"
         if (w.endsWith("es") && w.length > 3) forms += w.dropLast(2)
         if (w.endsWith("s") && w.length > 3) forms += w.dropLast(1)

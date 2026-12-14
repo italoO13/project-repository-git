@@ -2,15 +2,16 @@ package com.italo.legendatradutor
 
 import android.content.Context
 import com.italo.legendatradutor.core.AdaptiveDifficulty
+import com.italo.legendatradutor.core.HintEngine
+import com.italo.legendatradutor.core.HintPick
 import com.italo.legendatradutor.core.Tokenizer
-import com.italo.legendatradutor.core.WordInsights
 import com.italo.legendatradutor.core.WordStats
 
 /**
  * O que o app aprendeu sobre cada palavra (vista, consultada, "já sei").
  * Fica na memória e é gravado a cada poucos segundos (a legenda passa muitas palavras por minuto).
  */
-class WordStatsStore private constructor(context: Context) {
+class WordStatsStore private constructor(private val appContext: Context) {
 
     companion object {
         @Volatile private var instance: WordStatsStore? = null
@@ -19,7 +20,8 @@ class WordStatsStore private constructor(context: Context) {
         }
     }
 
-    private val sp = context.getSharedPreferences("wordstats", Context.MODE_PRIVATE)
+    private val sp = appContext.getSharedPreferences("wordstats", Context.MODE_PRIVATE)
+    private val prefs = Prefs(appContext)
     private val cache = HashMap<String, WordStats>()
     private val dirty = HashSet<String>()
     private var lastFlush = 0L
@@ -46,13 +48,21 @@ class WordStatsStore private constructor(context: Context) {
 
     fun markKnown(word: String) = put(word, AdaptiveDifficulty.onKnown(get(word)))
 
-    fun isHard(word: String, common: Set<String>): Boolean {
-        // Também olha as formas simples ("exhausted" marcado como sabido vale para "exhausting"?  Não: só a mesma palavra.)
-        return AdaptiveDifficulty.isHard(word, common, get(word))
+    private var engine: HintEngine? = null
+
+    /** Refeito só quando o nível muda (montar a lista a cada palavra seria caro). */
+    @Synchronized
+    private fun engine(): HintEngine {
+        val level = prefs.learnerLevel
+        return engine?.takeIf { it.level == level }
+            ?: HintEngine(CommonWords.get(appContext), level).also { engine = it }
     }
 
-    fun hardWords(sentence: String, common: Set<String>, limit: Int = 5): List<String> =
-        WordInsights.hardWords(sentence, limit) { isHard(it, common) }
+    fun isHard(word: String): Boolean = engine().isHard(word, get(word))
+
+    /** Dicas da frase no seu nível. [exclude]: palavras já explicadas (ex.: dentro de uma expressão). */
+    fun hints(sentence: String, exclude: Set<String> = emptySet()): HintPick =
+        engine().pick(sentence, exclude) { isHard(it) }
 
     @Synchronized
     fun flush() {

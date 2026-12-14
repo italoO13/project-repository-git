@@ -23,13 +23,13 @@ object AdaptiveDifficulty {
     const val LEARNED_AFTER_SEEN = 15
     const val LEARNED_AFTER_LOOKUP = 8
 
-    fun isHard(word: String, common: Set<String>, stats: WordStats?): Boolean {
+    fun isHard(word: String, common: Set<String>, stats: WordStats?, learnedAfterSeen: Int = LEARNED_AFTER_SEEN): Boolean {
         val s = stats ?: WordStats()
         if (s.known) return false
         if (s.lookups > 0) return s.seenSinceLookup < LEARNED_AFTER_LOOKUP
         val isCommon = WordInsights.baseForms(word).any { it in common }
         if (isCommon) return false
-        return s.seen < LEARNED_AFTER_SEEN
+        return s.seen < learnedAfterSeen
     }
 
     fun onSeen(s: WordStats?): WordStats = (s ?: WordStats()).let { it.copy(seen = it.seen + 1, seenSinceLookup = it.seenSinceLookup + 1) }

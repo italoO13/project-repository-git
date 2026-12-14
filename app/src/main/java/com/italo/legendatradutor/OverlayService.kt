@@ -33,6 +33,8 @@ import com.italo.legendatradutor.core.FrameCheck
 import com.italo.legendatradutor.core.SubtitleSelector
 import com.italo.legendatradutor.core.TextCleaner
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.HintPick
+import com.italo.legendatradutor.core.LearnerLevel
 import com.italo.legendatradutor.core.Idioms
 import com.italo.legendatradutor.core.ReplayCalc
 import com.italo.legendatradutor.core.IntRect
@@ -615,9 +617,19 @@ class OverlayService : Service(), PanelView.Actions {
 
     override fun savedWords(): Set<String> = savedCache ?: vocab.savedWords().also { savedCache = it }
 
-    override fun commonWords(): Set<String> = CommonWords.get(this)
+    override fun hints(sentence: String): HintPick = wordStats.hints(sentence)
 
-    override fun isHard(word: String): Boolean = wordStats.isHard(word, commonWords())
+    override fun learnerLevel(): LearnerLevel = prefs.learnerLevel
+
+    override fun onCycleLearnerLevel() = setLearnerLevel(prefs.learnerLevel.next())
+
+    fun setLearnerLevel(level: LearnerLevel) {
+        prefs.learnerLevel = level
+        // A dica que está na tela era do nível antigo.
+        if (prefs.helpLevel == HelpLevel.LIVE_HINTS) { hideDual(); lastLiveWords = emptyList() }
+        rerender()
+        toast("Seu inglês: ${level.label} (até ${level.maxHints} dicas por frase)")
+    }
 
     override fun onKnowWord() {
         val w = panelState.selectedWord ?: return
@@ -632,7 +644,7 @@ class OverlayService : Service(), PanelView.Actions {
     fun bubbleVisible(): Boolean = bubbleShownByApp && bubble?.visibility == View.VISIBLE
 
     /** Para testes. */
-    fun isHardForTest(word: String) = isHard(word)
+    fun isHardForTest(word: String) = wordStats.isHard(word)
 
     private fun refreshSource() {
         val title = MediaControl.currentTitle(this)
@@ -916,7 +928,7 @@ class OverlayService : Service(), PanelView.Actions {
                 // Dica ao vivo: expressões (lista offline) + palavras difíceis para VOCÊ (adaptativo).
                 val idioms = Idioms.find(sentence)
                 val idiomWords = idioms.flatMap { it.tokens }.toSet()
-                val hard = wordStats.hardWords(sentence, commonWords()).filter { it !in idiomWords }
+                val hard = wordStats.hints(sentence, exclude = idiomWords).words
                 val idiomLine = idioms.take(2).joinToString("  ·  ") { "${it.phrase} = ${it.meaning}" }
                 fun showLive(wordLine: String?) {
                     if (!live || history.latest() != sentence || panelOpen) return
@@ -929,7 +941,7 @@ class OverlayService : Service(), PanelView.Actions {
                 hard.forEach { w ->
                     translator.translate(w) { t ->
                         got[w] = t
-                        if (got.size == hard.size) showLive(WordInsights.liveHintLine(hard, got))
+                        if (got.size == hard.size) showLive(WordInsights.liveHintLine(hard, got, max = hard.size))
                     }
                 }
                 WordInsights.savedIn(sentence, savedWords()).firstOrNull()?.let { showBadge("★ $it") }

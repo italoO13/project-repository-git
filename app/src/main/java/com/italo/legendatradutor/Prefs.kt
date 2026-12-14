@@ -2,6 +2,7 @@ package com.italo.legendatradutor
 
 import android.content.Context
 import com.italo.legendatradutor.core.HelpLevel
+import com.italo.legendatradutor.core.LearnerLevel
 import com.italo.legendatradutor.core.StatsCalc
 import com.italo.legendatradutor.core.SubtitleZone
 import com.italo.legendatradutor.core.WeekSummary
@@ -42,6 +43,11 @@ class Prefs(context: Context) {
     var helpLevel: HelpLevel
         get() = HelpLevel.fromName(sp.getString("help_level", null))
         set(value) = sp.edit().putString("help_level", value.name).apply()
+
+    /** "Seu inglês": quantas dicas e quais. */
+    var learnerLevel: LearnerLevel
+        get() = LearnerLevel.fromName(sp.getString("learner_level", null))
+        set(value) = sp.edit().putString("learner_level", value.name).apply()
 
     /** "Pausou, traduziu". */
     var autoOpenOnPause: Boolean
