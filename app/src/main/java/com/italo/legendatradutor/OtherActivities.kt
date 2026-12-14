@@ -148,6 +148,7 @@ class ReviewActivity : Activity() {
         val store = VocabStore(this)
         store.find(e.word)?.let { store.update(ReviewScheduler.answer(it, knew, System.currentTimeMillis())) }
         if (knew) knewCount++
+        WordWidget.refresh(this)
         queue.removeAt(0)
         showingBack = false
         newExample = null; exampleStatus = ""

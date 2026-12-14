@@ -108,6 +108,16 @@ class Prefs(context: Context) {
         return StatsCalc.week(all, days, today())
     }
 
+    /** Dias seguidos com 5+ minutos em inglês. */
+    fun streak(): Int {
+        val all = StatsCalc.decode(sp.getString("stats", "")!!)
+        val days = (0 until 400).map { back ->
+            val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -back) }
+            DAY_FORMAT.get()!!.format(c.time)
+        }
+        return StatsCalc.streak(all, days)
+    }
+
     private fun today(): String = DAY_FORMAT.get()!!.format(Date())
 
     companion object {

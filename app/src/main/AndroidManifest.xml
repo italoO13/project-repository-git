@@ -48,6 +48,34 @@
         <activity android:name=".VocabActivity" android:exported="false" />
         <activity android:name=".ReviewActivity" android:exported="false" />
         <activity android:name=".DiagnosticsActivity" android:exported="false" />
+        <activity android:name=".AudioReviewActivity" android:exported="false" />
+
+        <!-- "Selecionar texto → Traduzir com Legenda" e "Compartilhar → Legenda Tradutor" -->
+        <activity
+            android:name=".TranslateTextActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="Traduzir com Legenda"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".WordWidget" android:exported="true" android:label="Palavra do momento">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/word_widget" />
+        </receiver>
+
         <activity android:name=".PracticeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <service

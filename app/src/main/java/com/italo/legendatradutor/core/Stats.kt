@@ -19,6 +19,24 @@ data class WeekSummary(
 
 object StatsCalc {
 
+    /**
+     * Dias seguidos com pelo menos [minSeconds] em inglês, terminando hoje
+     * (se hoje ainda não bateu a meta, conta a partir de ontem: a sequência não "quebra" antes do dia acabar).
+     * [daysBack] = dias em ordem decrescente começando por hoje ("2026-12-14", "2026-12-13", ...).
+     */
+    fun streak(all: List<DayStats>, daysBack: List<String>, minSeconds: Int = 300): Int {
+        val byDay = all.associateBy { it.day }
+        var count = 0
+        for ((i, d) in daysBack.withIndex()) {
+            val ok = (byDay[d]?.secondsEnglish ?: 0) >= minSeconds
+            if (ok) count++
+            else if (i == 0) continue
+            else break
+        }
+        return count
+    }
+
+
     fun encode(all: List<DayStats>): String =
         all.joinToString("\n") { "${it.day}|${it.secondsEnglish}|${it.sentencesSeen}|${it.helpOpens}" }
 

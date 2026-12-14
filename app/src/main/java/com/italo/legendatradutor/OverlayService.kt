@@ -218,7 +218,8 @@ class OverlayService : Service(), PanelView.Actions {
         val m = resources.displayMetrics
         bubbleParams = WindowManager.LayoutParams(
             size, size, overlayType(),
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -400,6 +401,9 @@ class OverlayService : Service(), PanelView.Actions {
         savedCache = null
         panelState.level = prefs.helpLevel
         panelState.open(history.recent(), readNow)
+        // Letra de música (Spotify...): a tela inteira é letra, então abre direto em "texto da tela".
+        val fg = if (ForegroundApp.hasAccess(this)) ForegroundApp.current(this) else null
+        if (AppMatcher.isMusic(fg) && lastScreenBlocks.isNotEmpty()) panelState.showScreenText(lastScreenBlocks)
         val view = panel ?: PanelView(this, this).also { p ->
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
@@ -466,6 +470,7 @@ class OverlayService : Service(), PanelView.Actions {
             translator.translate(sentence) { t ->
                 vocab.save(word, meaning ?: "", sentence, t ?: "", lookups = prefs.lookups(word).coerceAtLeast(1))
                 savedCache = null
+                WordWidget.refresh(this)
                 toast("Salva: $word")
                 rerender()
             }
@@ -635,6 +640,8 @@ class OverlayService : Service(), PanelView.Actions {
             }
             emptyDualTicks = 0
             val isNew = history.add(sentence)
+            // Frase nova: tira a tradução antiga da tela na hora (a nova aparece quando ficar pronta).
+            if (isNew && tired) hideDual()
             if (isNew) {
                 prefs.addStats(sentences = 1)
                 sessionStore.add(sentence)
@@ -661,7 +668,7 @@ class OverlayService : Service(), PanelView.Actions {
             dualParams = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
             ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
             tv.visibility = View.INVISIBLE
@@ -694,7 +701,8 @@ class OverlayService : Service(), PanelView.Actions {
         }.also { tv ->
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
             ).apply { gravity = Gravity.TOP or Gravity.START }
             wm.addView(tv, params)

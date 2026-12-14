@@ -2,7 +2,9 @@
 
 App Android para assistir conteúdo em inglês e traduzir a legenda na hora em que você trava.
 
-**Baixar o APK:** https://github.com/italoO13/project-repository-git/releases/download/apk-latest/legenda-tradutor.apk
+**Baixar o APK (passou em todos os testes):** https://github.com/italoO13/project-repository-git/releases/download/apk-latest/legenda-tradutor.apk
+
+**Prévia (mais nova, só testes unitários):** https://github.com/italoO13/project-repository-git/releases/download/apk-preview/legenda-tradutor-previa.apk
 
 ## O que faz
 - Botão flutuante **EN**: toque → o vídeo pausa e aparece a legenda com tradução. Toque de novo → continua.
@@ -18,8 +20,13 @@ App Android para assistir conteúdo em inglês e traduzir a legenda na hora em q
 - **Revisão de 1 minuto** por notificação (revisão espaçada; palavras "teimosas" primeiro) e exportação para o Anki.
 - **Progresso**: minutos em inglês, frases vistas e % entendidas sem pedir ajuda.
 - Atalho nas configurações rápidas, botão discreto, botão só nos apps de vídeo.
+- **IA no celular**: 🟢 inglês simples, 📘 gramática, ⚠ falsos amigos, 🎤 repetir a frase (shadowing), resumo do que você assistiu, 3 perguntas sobre o vídeo, diário de 2 frases, exemplos novos na revisão.
+- **Netflix e apps protegidos**: quando a captura vem preta, lê a legenda pela acessibilidade (ou pela legenda instantânea do sistema).
+- **Spotify**: abra a letra e toque em EN — o painel mostra os versos para você tocar no que não entendeu.
+- **Selecionar texto → “Traduzir com Legenda”** em qualquer app.
+- **Widget “Palavra do momento”**, **revisão em áudio** (3 min no fone) e **sequência diária** de 5 minutos.
 
-Limite: Netflix, Prime Video e Disney+ bloqueiam a leitura da tela (DRM).
+Limite: na Netflix/Prime/Disney+ a captura de tela é bloqueada (DRM); o app tenta pela acessibilidade, que depende de como cada app desenha a legenda.
 
 ## Testes
 - `app/src/test`: lógica pura (seleção de legenda, memória, dicas, revisão, estatísticas, estado do painel...).

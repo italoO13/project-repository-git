@@ -123,11 +123,16 @@ class MainActivity : Activity() {
         row.addView(smallButton("Vocabulário") { startActivity(Intent(this, VocabActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
         column.addView(row, lp(top = 8))
         column.addView(smallButton("🧠 Praticar com a IA (resumo, perguntas, diário)") { startActivity(Intent(this, PracticeActivity::class.java)) }, lp(top = 8))
+        column.addView(smallButton("🎧 Revisão em áudio (3 min, para ouvir no fone)") { startActivity(Intent(this, AudioReviewActivity::class.java)) }, lp(top = 8))
+        column.addView(label("Dicas: selecione um texto em inglês em qualquer app → “Traduzir com Legenda”. " +
+            "Adicione o widget “Palavra do momento” na tela inicial. No Spotify, abra a letra e toque em EN.", 13f, Color.parseColor("#9FB3C8")), lp(top = 8))
         refreshers += {
             val w = prefs.week()
             val vocab = VocabStore(this).all()
             val due = ReviewScheduler.due(vocab, System.currentTimeMillis()).size
+            val streak = prefs.streak()
             stats.text = buildString {
+                append("🔥 Sequência: $streak dia(s) com 5+ min · ")
                 append("Hoje: ${w.minutesToday} min em inglês\n")
                 append("Últimos 7 dias: ${w.minutesEnglish} min · ${w.sentencesSeen} frases\n")
                 w.understoodWithoutHelp?.let { append("Entendidas sem pedir ajuda: ${(it * 100).toInt()}%\n") }

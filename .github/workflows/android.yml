@@ -48,6 +48,25 @@ jobs:
         if: always()
         run: scripts/publish-logs.sh ci-out ci-logs-build
 
+  preview:
+    name: APK de prévia (antes do emulador)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - run: mv app-debug.apk legenda-tradutor-previa.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-preview
+          name: "Prévia ${{ github.run_number }} (só testes unitários)"
+          prerelease: true
+          body: |
+            Prévia da versão ${{ github.run_number }}: compilou e passou nos testes unitários.
+            Os testes no emulador ainda podem estar rodando. A versão final fica em "apk-latest".
+          files: legenda-tradutor-previa.apk
+
   e2e:
     name: Testes no emulador
     needs: build

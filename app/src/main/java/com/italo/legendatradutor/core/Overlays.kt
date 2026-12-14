@@ -42,7 +42,17 @@ object AppMatcher {
         "org.videolan.vlc",
         "com.mxtech.videoplayer.ad",
         "com.italo.legendatradutor",      // o próprio modo demo
+    ) + listOf(
+        "com.spotify.music",
+        "com.google.android.apps.youtube.music",
+        "deezer.android.app",
+        "com.amazon.mp3",
     )
+
+    /** Apps de música: a letra ocupa a tela toda, então o painel abre em "texto da tela" para você tocar no verso. */
+    val MUSIC_APPS = setOf("com.spotify.music", "com.google.android.apps.youtube.music", "deezer.android.app", "com.amazon.mp3")
+
+    fun isMusic(pkg: String?) = pkg != null && pkg in MUSIC_APPS
 
     /** Pacotes do sistema que aparecem por cima (cortina, teclado): não mudam a decisão. */
     private val transient = setOf("com.android.systemui", "com.google.android.inputmethod.latin", "com.miui.securitycenter")

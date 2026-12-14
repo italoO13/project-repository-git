@@ -11,6 +11,11 @@ import com.google.mlkit.nl.translate.TranslatorOptions
  */
 class TranslatorHelper {
 
+    companion object {
+        /** true depois que o modelo inglês→português está no celular (para o painel avisar do download). */
+        @Volatile var modelReady = false
+    }
+
     private val translator = Translation.getClient(
         TranslatorOptions.Builder()
             .setSourceLanguage(TranslateLanguage.ENGLISH)
@@ -23,7 +28,7 @@ class TranslatorHelper {
 
     fun ensureModel(onDone: (ok: Boolean, error: String?) -> Unit) {
         translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
-            .addOnSuccessListener { onDone(true, null) }
+            .addOnSuccessListener { modelReady = true; onDone(true, null) }
             .addOnFailureListener { onDone(false, it.message) }
     }
 
@@ -35,6 +40,7 @@ class TranslatorHelper {
         translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
             .onSuccessTask { translator.translate(key) }
             .addOnSuccessListener { result ->
+                modelReady = true
                 cache[key] = result
                 onResult(result)
             }

@@ -49,7 +49,11 @@ object ReviewNotifier {
     fun handle(context: Context, action: String?) {
         val prefs = Prefs(context)
         when (action) {
-            ACTION_DAILY -> startSession(context)
+            ACTION_DAILY -> {
+                startSession(context)
+                remindStreak(context)
+                WordWidget.refresh(context)
+            }
             ACTION_SHOW -> showBack(context)
             ACTION_KNEW, ACTION_MISSED -> {
                 val queue = prefs.reviewQueue
@@ -61,6 +65,22 @@ object ReviewNotifier {
             }
         }
     }
+
+    /** Só avisa se hoje ainda não teve 5 minutos de inglês. */
+    fun remindStreak(context: Context) {
+        val prefs = Prefs(context)
+        val today = prefs.week().minutesToday
+        if (today >= 5) return
+        val streak = prefs.streak()
+        val n = base(context)
+            .setContentTitle(if (streak > 0) "🔥 Sequência de $streak dia(s)" else "5 minutinhos de inglês hoje?")
+            .setContentText("Faltam ${5 - today} min. Um vídeo curto ou uma música em inglês já conta.")
+            .setAutoCancel(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(STREAK_ID, n)
+    }
+
+    const val STREAK_ID = 22
 
     private fun channel(context: Context) {
         context.getSystemService(NotificationManager::class.java)

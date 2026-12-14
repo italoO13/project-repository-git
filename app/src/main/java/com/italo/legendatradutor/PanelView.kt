@@ -229,7 +229,8 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             revealButton.visibility = View.GONE
             translationView.visibility = View.VISIBLE
             if (shownTranslation == null) {
-                translationView.text = "Traduzindo…"
+                translationView.text = if (TranslatorHelper.modelReady) "Traduzindo…"
+                    else "Baixando o tradutor (30 MB, só na primeira vez)…"
                 actions.translate(sentence) { t ->
                     if (shownSentence != sentence) return@translate
                     shownTranslation = t ?: "Não consegui traduzir (o tradutor ainda está baixando?)"
