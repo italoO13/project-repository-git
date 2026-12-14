@@ -30,8 +30,18 @@ class OcrEngine {
 
     /** Callback na thread principal; null se o OCR falhar. */
     fun read(bitmap: Bitmap, onResult: (Reading?) -> Unit) {
-        recognizer.process(InputImage.fromBitmap(bitmap, 0))
-            .addOnSuccessListener { text ->
+        // Sempre responde uma vez: sucesso, falha OU tarefa cancelada (sem isso a leitura contínua travava).
+        var answered = false
+        fun answer(r: Reading?) { if (!answered) { answered = true; onResult(r) } }
+        val task = try {
+            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+        } catch (e: Exception) {
+            answer(null); return
+        }
+        task.addOnCompleteListener { t ->
+            if (!t.isSuccessful || t.isCanceled) { answer(null); return@addOnCompleteListener }
+            val reading = try {
+                val text = t.result
                 val lines = mutableListOf<OcrLine>()
                 val blocks = mutableListOf<Block>()
                 for (block in text.textBlocks) {
@@ -45,9 +55,10 @@ class OcrEngine {
                         blocks += Block(cleaned, IntRect(r.left, r.top, r.right, r.bottom))
                     }
                 }
-                onResult(Reading(bitmap.width, bitmap.height, lines, blocks.sortedBy { it.rect.top }))
-            }
-            .addOnFailureListener { onResult(null) }
+                Reading(bitmap.width, bitmap.height, lines, blocks.sortedBy { it.rect.top })
+            } catch (e: Exception) { null }
+            answer(reading)
+        }
     }
 
     fun close() = recognizer.close()

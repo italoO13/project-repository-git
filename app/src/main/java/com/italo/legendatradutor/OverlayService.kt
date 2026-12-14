@@ -114,6 +114,8 @@ class OverlayService : Service(), PanelView.Actions {
     private var opening = false
     private var wasPlaying = false
     private var memoryInFlight = false
+    private var memoryStartedAt = 0L
+    private var memoryGeneration = 0
     private var bubbleShownByApp = true
     private var lastScreenBlocks: List<String> = emptyList()
     private var emptyDualTicks = 0
@@ -844,6 +846,12 @@ class OverlayService : Service(), PanelView.Actions {
             // "tired" aqui = algum modo que mostra legenda flutuante ao vivo (cansado ou dica ao vivo).
             val tired = prefs.helpLevel == HelpLevel.TIRED || prefs.helpLevel == HelpLevel.LIVE_HINTS
             val interval = if (tired) 700L else 1200L
+            // Vigia: se uma leitura não respondeu em 6 s, libera a próxima (antes ficava travado para sempre).
+            if (memoryInFlight && SystemClock.elapsedRealtime() - memoryStartedAt > 6000) {
+                android.util.Log.w("Legenda", "memória: leitura sem resposta, liberando")
+                memoryInFlight = false
+                memoryGeneration++
+            }
             if ((tired || prefs.continuousMemory) && !panelOpen && !opening && !memoryInFlight && bubbleShownByApp &&
                 MediaControl.isPlaying(this@OverlayService)
             ) {
@@ -856,6 +864,8 @@ class OverlayService : Service(), PanelView.Actions {
     private fun readInBackground(tired: Boolean) {
         val full = capture?.snapshot() ?: return
         memoryInFlight = true
+        memoryStartedAt = SystemClock.elapsedRealtime()
+        val generation = ++memoryGeneration
         // Metade do quadro (que já vem reduzido): a leitura contínua fica leve.
         val small = Bitmap.createScaledBitmap(full, (full.width * 0.5f).toInt(), (full.height * 0.5f).toInt(), true)
         if (small != full) full.recycle()
@@ -863,6 +873,7 @@ class OverlayService : Service(), PanelView.Actions {
         val scale = small.width.toFloat() / screenSize().first.coerceAtLeast(1)
         val landscape = small.width > small.height
         ocr.read(small) { reading ->
+            if (generation != memoryGeneration) return@read  // resposta atrasada de leitura já abandonada
             memoryInFlight = false
             if (reading == null || panelOpen) return@read
             val result = OcrEngine.subtitle(reading, prefs.zone(landscape, reading.width, reading.height), ownWindowRects(scale), small)

@@ -81,4 +81,15 @@ class CaptionLookTest {
         assertEquals(listOf("Where are you going?"), SubtitleSelector.select(listOf(sub, menu), w, h, SubtitleZone.DEFAULT_LANDSCAPE).map { it.text })
         assertTrue(SubtitleSelector.select(listOf(menu), w, h, SubtitleZone.DEFAULT_LANDSCAPE).isEmpty())
     }
+
+    @Test
+    fun pilulaDeCapituloComSetaComumNaoEhLegenda() {
+        // Caso real do emulador: legenda em 374 e pílula "0:27 /17:42 The year of experiments >" em 446.
+        val w = 720; val h = 1600
+        val sub = OcrLine("She figured out the answer on her own.", 120, 360, 600, 388)
+        val pill = OcrLine("0:27 /17:42 The year of experiments >", 100, 432, 620, 460)
+        val zone = SubtitleZone.portraitFor(w, h)
+        assertTrue(SubtitleSelector.looksLikeUi("The year of experiments >"))
+        assertEquals(listOf("She figured out the answer on her own."), SubtitleSelector.select(listOf(sub, pill), w, h, zone).map { it.text })
+    }
 }
