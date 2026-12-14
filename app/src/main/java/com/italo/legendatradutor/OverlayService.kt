@@ -550,7 +550,7 @@ class OverlayService : Service(), PanelView.Actions {
             params.y = dp(6)
             params.width = (w * 0.62f).toInt()
             params.height = WindowManager.LayoutParams.WRAP_CONTENT
-            view.maxHeightPx = (h * 0.42f).toInt()
+            view.maxHeightPx = (h * 0.52f).toInt()
             view.setPadding(0, 0, 0, 0)
         } else {
             params.gravity = Gravity.TOP or Gravity.END

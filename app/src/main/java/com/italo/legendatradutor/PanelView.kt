@@ -87,6 +87,8 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     }
     private val hintsView = context.label("", 15f, Color.parseColor("#FFD166"))
     private val revealButton = context.smallButton("Ver tradução da frase") { actions.onReveal() }
+    /** No cartão rápido o "ver frase" fica junto dos outros botões, para o cartão não crescer. */
+    private val quickReveal = context.smallButton("Ver frase") { actions.onReveal() }
     private val translationView = context.label("", 17f, Color.parseColor("#D7E3F4"))
     private val wordRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val wordView = context.label("", 15f, Color.parseColor("#8EE3C8"))
@@ -203,6 +205,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         gap(r2, 8)
 
         val q = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+        q.addView(quickReveal, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         q.addView(moreButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         q.addView(quickRewind, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         q.addView(quickContinue, LinearLayout.LayoutParams(context.dp(56), -2))
@@ -260,7 +263,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             shownSentence = null; shownTranslation = null; shownHints = ""
             sentenceView.text = if (screenMode) "" else "Toque em ‹ Anterior para ver frases antigas, ou em 📄 Texto da tela."
             sentenceView.visibility = if (screenMode) View.GONE else View.VISIBLE
-            listOf(hintsView, coverageView, revealButton, translationView, wordRow, aiView, falseFriendsView, shadowView, idiomsView).forEach { it.visibility = View.GONE }
+            listOf(hintsView, coverageView, revealButton, quickReveal, translationView, wordRow, aiView, falseFriendsView, shadowView, idiomsView).forEach { it.visibility = View.GONE }
             listOf(simplifyButton, shadowButton, speakButton, explainButton, grammarButton).forEach { it.isEnabled = false; it.alpha = 0.4f }
             return
         }
@@ -300,7 +303,8 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         // Etapa 1: só palavras difíceis
         if (!state.showFullTranslation) {
             hintsView.visibility = View.VISIBLE
-            revealButton.visibility = View.VISIBLE
+            revealButton.visibility = if (compact) View.GONE else View.VISIBLE
+            quickReveal.visibility = if (compact) View.VISIBLE else View.GONE
             translationView.visibility = View.GONE
             if (hard.isEmpty()) {
                 hintsView.text = "Sem palavras difíceis aqui. Tente entender e depois veja a frase."
@@ -320,6 +324,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         } else {
             hintsView.visibility = View.GONE
             revealButton.visibility = View.GONE
+            quickReveal.visibility = View.GONE
             translationView.visibility = View.VISIBLE
             if (shownTranslation == null) {
                 translationView.text = if (TranslatorHelper.modelReady) "Traduzindo…"

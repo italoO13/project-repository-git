@@ -48,7 +48,7 @@ export PATH=$PATH:~/Android/Sdk/platform-tools
 
 # Build e instalação
 ./gradlew assembleCompletoDebug
-adb install -r app/build/outputs/apk/completo/debug/app-completo-debug.apk
+adb install -r -d app/build/outputs/apk/completo/debug/app-completo-debug.apk   # -d: o build local tem número menor que o do CI
 
 # Permissões
 P=com.italo.legendatradutor
