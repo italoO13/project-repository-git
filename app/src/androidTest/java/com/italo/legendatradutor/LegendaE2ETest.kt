@@ -216,7 +216,11 @@ class LegendaE2ETest {
         Thread.sleep(1200)
         screenshot("10_demo_tocando_com_botao")
 
-        // ---- Toque no botão: pausa e lê a legenda.
+        // ---- Toque no botão: pausa e lê a legenda. Espera estar no começo de uma frase (não no intervalo entre duas).
+        waitUntil("legenda recém-aparecida", 30_000) {
+            val pos = demo.positionMs % DemoScript.durationMs
+            DemoScript.lines.any { pos in it.startMs until it.endMs && it.endMs - pos > 2500 }
+        }
         onMain { service.tapBubble() }
         waitUntil("painel abrir", 90_000) { service.panelOpen }
         assertFalse("o vídeo deveria estar pausado", demo.playing)
@@ -268,6 +272,7 @@ class LegendaE2ETest {
 
         // ---- Voltar 5 segundos.
         Thread.sleep(6500)
+        waitUntil("legenda na tela (2)", 30_000) { demo.currentSubtitle() != null }
         onMain { service.tapBubble() }
         waitUntil("painel abrir (2)", 90_000) { service.panelOpen }
         val before = demo.positionMs
