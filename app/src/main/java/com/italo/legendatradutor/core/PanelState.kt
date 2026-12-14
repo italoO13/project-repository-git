@@ -4,6 +4,8 @@ package com.italo.legendatradutor.core
 enum class HelpLevel {
     /** 1º toque: só as palavras difíceis. Toque em "ver frase" para a tradução inteira. */
     HINTS_FIRST,
+    /** "Dica ao vivo": enquanto o vídeo toca, só as palavras difíceis aparecem traduzidas em cima da legenda. */
+    LIVE_HINTS,
     /** Mostra a tradução inteira de cara. */
     FULL,
     /** "Hoje estou cansado": legenda dupla automática + tradução inteira no painel. */
@@ -65,7 +67,8 @@ class PanelState(var level: HelpLevel) {
 
     fun reveal() { revealed = true }
 
-    val showFullTranslation get() = level != HelpLevel.HINTS_FIRST || revealed || mode == PanelMode.SCREEN_TEXT
+    val showFullTranslation get() =
+        (level != HelpLevel.HINTS_FIRST && level != HelpLevel.LIVE_HINTS) || revealed || mode == PanelMode.SCREEN_TEXT
 
     fun showScreenText(blocks: List<String>) {
         mode = PanelMode.SCREEN_TEXT

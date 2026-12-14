@@ -48,6 +48,18 @@ object WordInsights {
         return result.toList()
     }
 
+    /**
+     * Linha da "dica ao vivo": "exhausted = exausto · struggling = com dificuldade".
+     * Só entra palavra que já tem tradução; null se não sobrar nenhuma.
+     */
+    fun liveHintLine(hard: List<String>, translations: Map<String, String?>, max: Int = 3): String? {
+        val parts = hard.mapNotNull { w ->
+            val t = translations[w]?.trim()
+            if (t.isNullOrEmpty() || t.equals(w, ignoreCase = true)) null else "$w = $t"
+        }.take(max)
+        return if (parts.isEmpty()) null else parts.joinToString("  ·  ")
+    }
+
     /** true se a palavra da frase corresponde a alguma palavra salva. */
     fun isSaved(word: String, saved: Set<String>) = baseForms(word).any { it in saved }
 }

@@ -371,6 +371,17 @@ class LegendaE2ETest {
         onMain { service.setLevel(HelpLevel.HINTS_FIRST) }
         waitUntil("legenda dupla sumir", 5_000) { service.dualText() == null }
 
+        // ---- Dica ao vivo: só as palavras difíceis aparecem, enquanto o vídeo toca.
+        onMain { service.setLevel(HelpLevel.LIVE_HINTS) }
+        val tiredLine = DemoScript.lines.first { it.text.contains("exhausted") }
+        onMain { demo.seek(tiredLine.startMs - 300); demo.speed = 0.15f; demo.setPlaying(true) }
+        waitUntil("dica ao vivo com a palavra difícil", 120_000) { service.dualText()?.contains("exhausted =") == true }
+        Log.i(TAG, "dica ao vivo: ${service.dualText()}")
+        assertTrue("dica ao vivo não deveria ter a frase inteira", !(service.dualText() ?: "").contains("call it a day", ignoreCase = true))
+        screenshot("19b_dica_ao_vivo")
+        onMain { demo.speed = 1f; service.setLevel(HelpLevel.HINTS_FIRST) }
+        waitUntil("dica ao vivo sumir", 5_000) { service.dualText() == null }
+
         // ---- Estatísticas e diagnóstico.
         val week = prefs.week()
         Log.i(TAG, "semana: $week")

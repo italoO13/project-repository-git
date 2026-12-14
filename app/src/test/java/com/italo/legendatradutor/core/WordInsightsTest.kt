@@ -30,4 +30,12 @@ class WordInsightsTest {
         assertEquals(listOf("struggle"), WordInsights.savedIn("She was struggling in the rain", saved))
         assertTrue(WordInsights.isSaved("struggles", saved))
     }
+
+    @Test
+    fun `linha da dica ao vivo`() {
+        val line = WordInsights.liveHintLine(listOf("exhausted", "mule", "okay"), mapOf("exhausted" to "exausto", "mule" to "mula", "okay" to "okay"))
+        assertEquals("exhausted = exausto  ·  mule = mula", line)
+        org.junit.Assert.assertNull(WordInsights.liveHintLine(emptyList(), emptyMap()))
+        org.junit.Assert.assertNull(WordInsights.liveHintLine(listOf("x"), mapOf("x" to null)))
+    }
 }

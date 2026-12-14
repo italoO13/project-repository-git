@@ -651,7 +651,8 @@ class OverlayService : Service(), PanelView.Actions {
 
     override fun onCycleLevel() {
         val next = when (prefs.helpLevel) {
-            HelpLevel.HINTS_FIRST -> HelpLevel.FULL
+            HelpLevel.HINTS_FIRST -> HelpLevel.LIVE_HINTS
+            HelpLevel.LIVE_HINTS -> HelpLevel.FULL
             HelpLevel.FULL -> HelpLevel.TIRED
             HelpLevel.TIRED -> HelpLevel.HINTS_FIRST
         }
@@ -661,12 +662,13 @@ class OverlayService : Service(), PanelView.Actions {
     fun setLevel(level: HelpLevel) {
         prefs.helpLevel = level
         panelState.level = level
-        if (level != HelpLevel.TIRED) hideDual()
+        if (level != HelpLevel.TIRED && level != HelpLevel.LIVE_HINTS) hideDual()
         bubble?.let { if (!panelOpen) setBubbleStyle(it, BubbleStyle.IDLE) }
         rerender()
         startInForeground() // atualiza o texto da notificação
         toast(when (level) {
             HelpLevel.HINTS_FIRST -> "Ajuda: palavras difíceis primeiro"
+            HelpLevel.LIVE_HINTS -> "Dica ao vivo: palavras difíceis traduzidas enquanto o vídeo toca"
             HelpLevel.FULL -> "Ajuda: frase inteira"
             HelpLevel.TIRED -> "Modo cansado: legenda dupla ligada"
         })
@@ -721,7 +723,8 @@ class OverlayService : Service(), PanelView.Actions {
 
     private val memoryTick: Runnable = object : Runnable {
         override fun run() {
-            val tired = prefs.helpLevel == HelpLevel.TIRED
+            // "tired" aqui = algum modo que mostra legenda flutuante ao vivo (cansado ou dica ao vivo).
+            val tired = prefs.helpLevel == HelpLevel.TIRED || prefs.helpLevel == HelpLevel.LIVE_HINTS
             val interval = if (tired) 700L else 1200L
             if ((tired || prefs.continuousMemory) && !panelOpen && !opening && !memoryInFlight && bubbleShownByApp &&
                 MediaControl.isPlaying(this@OverlayService)
@@ -768,12 +771,25 @@ class OverlayService : Service(), PanelView.Actions {
                 prefs.addStats(sentences = 1)
                 sessionStore.add(sentence)
                 // Tradução pronta antes do toque.
+                val live = prefs.helpLevel == HelpLevel.LIVE_HINTS
                 translator.translate(sentence) { t ->
-                    if (tired && t != null && history.latest() == sentence && !panelOpen) {
+                    if (prefs.helpLevel == HelpLevel.TIRED && t != null && history.latest() == sentence && !panelOpen) {
                         showDual(t, top, bottom)
                     }
                 }
-                WordInsights.hardWords(sentence, commonWords()).forEach { translator.translate(it) {} }
+                val hard = WordInsights.hardWords(sentence, commonWords())
+                if (live && hard.isEmpty()) hideDual()
+                val got = HashMap<String, String?>()
+                hard.forEach { w ->
+                    translator.translate(w) { t ->
+                        got[w] = t
+                        // Dica ao vivo: quando todas chegarem, mostra só as palavras difíceis traduzidas.
+                        if (live && got.size == hard.size && history.latest() == sentence && !panelOpen) {
+                            val line = WordInsights.liveHintLine(hard, got)
+                            if (line != null) showDual(line, top, bottom) else hideDual()
+                        }
+                    }
+                }
                 WordInsights.savedIn(sentence, savedWords()).firstOrNull()?.let { showBadge("★ $it") }
             }
         }

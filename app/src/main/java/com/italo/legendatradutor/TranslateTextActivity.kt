@@ -41,7 +41,7 @@ class TranslateTextActivity : Activity(), PanelView.Actions {
         val text = (intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
             ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT))?.toString()?.trim().orEmpty()
         if (text.isEmpty()) { finish(); return }
-        state.level = if (prefs.helpLevel == HelpLevel.HINTS_FIRST) HelpLevel.HINTS_FIRST else HelpLevel.FULL
+        state.level = if (prefs.helpLevel == HelpLevel.HINTS_FIRST || prefs.helpLevel == HelpLevel.LIVE_HINTS) HelpLevel.HINTS_FIRST else HelpLevel.FULL
         state.open(listOf(text.take(600)), readNow = true)
         panel = PanelView(this, this).apply { compact = false }
         val root = FrameLayout(this).apply {

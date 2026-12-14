@@ -21,6 +21,15 @@ class PanelStateTest {
     }
 
     @Test
+    fun `dica ao vivo abre o painel em duas etapas`() {
+        val s = PanelState(HelpLevel.LIVE_HINTS)
+        s.open(listOf("a"), true)
+        assertFalse(s.showFullTranslation)
+        s.reveal()
+        assertTrue(s.showFullTranslation)
+    }
+
+    @Test
     fun `nivel cheio e cansado mostram tudo de cara`() {
         assertTrue(PanelState(HelpLevel.FULL).apply { open(listOf("a"), true) }.showFullTranslation)
         assertTrue(PanelState(HelpLevel.TIRED).apply { open(listOf("a"), true) }.showFullTranslation)

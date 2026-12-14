@@ -202,6 +202,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         val sentence = state.current()
         levelButton.text = when (state.level) {
             HelpLevel.HINTS_FIRST -> "Ajuda: dica"
+            HelpLevel.LIVE_HINTS -> "Ajuda: dica ao vivo"
             HelpLevel.FULL -> "Ajuda: frase"
             HelpLevel.TIRED -> "Ajuda: cansado"
         }

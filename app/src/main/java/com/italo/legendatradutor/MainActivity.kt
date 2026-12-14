@@ -161,6 +161,7 @@ class MainActivity : Activity() {
         card.addView(text("Nível de ajuda", 14f, C.text, bold = true))
         val levels = listOf(
             HelpLevel.HINTS_FIRST to "Dica",
+            HelpLevel.LIVE_HINTS to "Ao vivo",
             HelpLevel.FULL to "Frase",
             HelpLevel.TIRED to "Cansado",
         )
@@ -188,6 +189,7 @@ class MainActivity : Activity() {
 
     private fun levelDescription(level: HelpLevel) = when (level) {
         HelpLevel.HINTS_FIRST -> "Primeiro só as palavras difíceis; depois, se quiser, a frase inteira."
+        HelpLevel.LIVE_HINTS -> "Enquanto o vídeo toca, só as palavras difíceis aparecem traduzidas em cima da legenda. Menos pausas."
         HelpLevel.FULL -> "A frase inteira traduzida logo no toque."
         HelpLevel.TIRED -> "Legenda dupla automática embaixo da original, sem precisar tocar."
     }
