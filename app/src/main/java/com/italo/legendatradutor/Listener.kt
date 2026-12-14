@@ -19,7 +19,7 @@ class Listener(private val context: Context) {
     fun available() = SpeechRecognizer.isRecognitionAvailable(context)
 
     /** [onResult] recebe o texto ouvido (vazio se não ouviu) ou um erro. Thread principal. */
-    fun listen(onPartial: (String) -> Unit, onResult: (text: String, error: String?) -> Unit) {
+    fun listen(onPartial: (String) -> Unit, onResult: (text: String, error: String?) -> Unit, language: String = "en-US") {
         if (!hasPermission()) { onResult("", "Permita o microfone na tela inicial do app"); return }
         if (!available()) { onResult("", "Este celular não tem reconhecimento de voz disponível"); return }
         stop()
@@ -46,7 +46,7 @@ class Listener(private val context: Context) {
         })
         r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         })

@@ -108,6 +108,21 @@ class AiPromptsTest {
     }
 
     @Test
+    fun `perguntas prontas usam a palavra tocada`() {
+        val q = AiPrompts.quickQuestions("have")
+        assertEquals(4, q.size)
+        assertTrue(q.all { it.contains("have") })
+        assertTrue(AiPrompts.quickQuestions(null).none { it.contains("“") })
+    }
+
+    @Test
+    fun `duvida livre leva frase palavra e pergunta`() {
+        val p = AiPrompts.ask("I have been there.", "have", "quando usar?")
+        assertTrue(p.contains("I have been there.") && p.contains("\"have\"") && p.contains("quando usar?"))
+        assertTrue(!AiPrompts.ask("X", null, "y").contains("Palavra em foco"))
+    }
+
+    @Test
     fun `pedidos incluem o conteudo`() {
         assertTrue(AiPrompts.simplify("Hang in there").contains("Hang in there"))
         assertTrue(AiPrompts.explain("X", "word").contains("word"))

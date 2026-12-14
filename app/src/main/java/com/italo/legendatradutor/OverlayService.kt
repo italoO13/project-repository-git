@@ -162,7 +162,8 @@ class OverlayService : Service(), PanelView.Actions {
             instance = this
             showBubble()
             translator.ensureModel { _, _ -> }
-            watcher = MediaWatcher(this, main) { state, player -> onPlayerState(state, player) }.also { it.start() }
+            watcher = MediaWatcher(this, main) { state, player -> onPlayerState(state, player) }
+            watcherActive = watcher?.start() == true
             // Sem acesso ao player (versão leve): percebe a pausa pelo áudio parando.
             main.post(audioTick)
             main.post(memoryTick)
@@ -495,6 +496,16 @@ class OverlayService : Service(), PanelView.Actions {
         val xy = IntArray(2); v.getLocationOnScreen(xy); IntRect(xy[0], xy[1], xy[0] + v.width, xy[1] + v.height)
     }
 
+    override fun onAsk(question: String) {
+        val sentence = panelState.current() ?: return
+        runAi("❓", AiPrompts.ask(sentence, panelState.selectedWord, question))
+    }
+
+    override fun onAskCustom() {
+        val sentence = panelState.current() ?: return
+        AskActivity.open(this, sentence, panelState.selectedWord)
+    }
+
     override fun onExpand() {
         panelExpanded = true
         panel?.let { placePanel(it); it.render(panelState) }
@@ -681,9 +692,20 @@ class OverlayService : Service(), PanelView.Actions {
 
     /** Detecção pela atividade de áudio, usada quando o app não tem acesso ao player. */
     private val audioTracker = AudioActivityTracker()
+    /** true quando o app está ouvindo o player direto (acesso às notificações). */
+    private var watcherActive = false
+    private var lastAccessCheck = 0L
     private val audioTick: Runnable = object : Runnable {
         override fun run() {
-            if (!MediaControl.hasSessionAccess(this@OverlayService)) {
+            // A permissão "controlar o player" pode ser dada ou tirada com o botão já ligado: confere a cada 3 s.
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastAccessCheck > 3000) {
+                lastAccessCheck = now
+                val access = MediaControl.hasSessionAccess(this@OverlayService)
+                if (access && !watcherActive) watcherActive = watcher?.start() == true
+                if (!access && watcherActive) { watcher?.stop(); watcherActive = false }
+            }
+            if (!watcherActive) {
                 val active = getSystemService(android.media.AudioManager::class.java).isMusicActive
                 when (audioTracker.update(active, SystemClock.elapsedRealtime())) {
                     AudioActivityTracker.Event.PAUSED -> onPlayerState(PauseDetector.STATE_PAUSED, AUDIO_PLAYER)

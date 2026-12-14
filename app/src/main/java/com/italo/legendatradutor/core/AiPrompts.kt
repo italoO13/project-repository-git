@@ -51,6 +51,30 @@ object AiPrompts {
             "Mostre primeiro a versão corrigida em inglês natural, depois explique em português, em até 3 linhas, " +
             "os principais erros. Seja gentil e encorajador."
 
+    /** Perguntas prontas para tirar dúvidas sobre a frase (e a palavra tocada, se houver). */
+    fun quickQuestions(word: String?): List<String> =
+        if (!word.isNullOrBlank()) listOf(
+            "Por que “$word” foi usado aqui?",
+            "Quando usar “$word”?",
+            "Mais exemplos com “$word”",
+            "Como se pronuncia “$word”?",
+        ) else listOf(
+            "Por que a frase foi montada assim?",
+            "Qual o tempo verbal dessa frase?",
+            "Tem alguma gíria ou expressão aqui?",
+            "Como eu diria isso de outro jeito?",
+        )
+
+    /** Dúvida livre do aluno, sempre com o contexto da frase do vídeo. */
+    fun ask(sentence: String, word: String?, question: String): String = buildString {
+        append("Frase de um vídeo em inglês: \"").append(sentence).append("\"\n")
+        if (!word.isNullOrBlank()) append("Palavra em foco: \"").append(word).append("\"\n")
+        append("Pergunta do aluno: ").append(question.trim()).append("\n")
+        append("Responda em português, em até 5 linhas, simples e direto, explicando o porquê ")
+        append("e dando 1 ou 2 exemplos curtos em inglês com tradução. ")
+        append("Se for sobre pronúncia, escreva como se fala usando sons do português.")
+    }
+
     // ---------------- leitores das respostas
 
     /** Pega só a frase de uma resposta de uma linha (tira aspas, rótulos e explicações extras). */

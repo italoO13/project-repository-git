@@ -49,6 +49,12 @@
         <activity android:name=".ReviewActivity" android:exported="false" />
         <activity android:name=".DiagnosticsActivity" android:exported="false" />
         <activity android:name=".AudioReviewActivity" android:exported="false" />
+        <activity
+            android:name=".AskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
 
         <!-- "Selecionar texto → Traduzir com Legenda" e "Compartilhar → Legenda Tradutor" -->
         <activity

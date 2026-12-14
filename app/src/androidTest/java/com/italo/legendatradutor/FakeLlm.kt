@@ -17,6 +17,7 @@ class FakeLlm : LlmClient {
     override fun generate(prompt: String, onStatus: (String) -> Unit, onChunk: (String) -> Unit, onDone: (String, String?) -> Unit) {
         prompts += prompt
         val answer = when {
+            prompt.contains("Pergunta do aluno") -> "Usa-se “have” com o particípio para falar de algo que começou antes e continua. Ex.: I have lived here (Eu moro aqui)."
             prompt.contains("Rewrite this sentence") -> "Simple English: \"I wanted to tell you something.\"\n\nThis keeps the meaning."
             prompt.contains("gramática principal") -> "Present perfect continuous: ação que começou no passado e continua. Em português: \"venho querendo\"."
             prompt.contains("Write ONE new") -> "English: \"She kept trying every day.\"\nTradução: Ela continuou tentando todo dia."

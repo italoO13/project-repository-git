@@ -97,6 +97,27 @@ class AiFeaturesE2ETest {
         waitUntil("explicação", 10_000) { service.panel?.shownAi?.startsWith("💡 Significa") == true }
         screenshot("41_explicacao_ia")
 
+        // ❓ Perguntar à IA: perguntas prontas com a palavra tocada, e a resposta aparece no painel.
+        onMain { service.onExpand(); service.onWord("pretending") }
+        onMain { service.panel!!.openAskForTest() }
+        val options = mainValue { service.panel!!.askOptionsForTest() }
+        Log.i("LegendaE2E", "perguntas prontas: $options")
+        assertTrue("perguntas com a palavra tocada", options.any { it.contains("pretending") })
+        screenshot("45_perguntar_ia_opcoes")
+        onMain { service.onAsk(options.first()) }
+        waitUntil("resposta da pergunta", 10_000) { service.panel?.shownAi?.startsWith("❓ Usa-se") == true }
+        assertTrue("o pedido leva a pergunta", fake.prompts.last().contains(options.first()))
+
+        // Pergunta escrita na caixinha.
+        onMain { service.onAskCustom() }
+        waitUntil("caixinha de pergunta", 10_000) { AskActivity.instance != null }
+        onMain { AskActivity.instance!!.ask("quando usar have?") }
+        waitUntil("resposta na caixinha", 10_000) { AskActivity.instance?.lastAnswer?.startsWith("Usa-se") == true }
+        Thread.sleep(400)
+        screenshot("46_perguntar_ia_escrita")
+        onMain { AskActivity.instance?.finish() }
+        Thread.sleep(500)
+
         // Shadowing: simula o que o reconhecimento de voz transcreveu.
         onMain { service.onShadowTranscript("actually I was just pretend to be calm") }
         waitUntil("resultado do shadowing", 5_000) { service.panel?.shownShadow?.contains("pretending") == true }

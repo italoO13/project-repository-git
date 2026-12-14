@@ -56,6 +56,10 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         fun onCycleLevel()
         /** Do cartão rápido para o painel completo. */
         fun onExpand()
+        /** Pergunta pronta (um toque) para a IA. */
+        fun onAsk(question: String)
+        /** Abre a caixinha para escrever/falar uma pergunta. */
+        fun onAskCustom()
     }
 
     /** Cartão rápido (só a tradução) ou painel completo. */
@@ -88,6 +92,10 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
     private val explainButton = context.smallButton("💡 Explicar (IA)") { actions.onExplain() }
     private val simplifyButton = context.smallButton("🟢 Inglês simples") { actions.onSimplify() }
     private val grammarButton = context.smallButton("📘 Gramática") { actions.onGrammar() }
+    private val askButton = context.smallButton("❓ Perguntar à IA") { askOpen = !askOpen; renderAsk() }
+    private val askBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private var askOpen = false
+    private var askWord: String? = null
     private val shadowButton = context.smallButton("🎤 Repetir") { actions.onShadow() }
     private val screenButton = context.smallButton("📄 Texto da tela") { actions.onScreenText() }
     private val backButton = context.smallButton("‹ Voltar à legenda") { actions.onBackToSubtitles() }
@@ -147,11 +155,12 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         wordRow.addView(saveButton)
         gap(wordRow, 8)
         gap(shadowView, 8)
+        gap(askBox, 6)
         gap(aiView, 8)
         gap(blocksBox, 4)
 
         val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(olderButton, newerButton, simplifyButton, shadowButton, speakButton, explainButton, grammarButton, screenButton, backButton).forEach {
+        listOf(olderButton, newerButton, askButton, simplifyButton, shadowButton, speakButton, explainButton, grammarButton, screenButton, backButton).forEach {
             row1.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = context.dp(6) })
         }
         row1Scroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(row1) }
@@ -225,6 +234,7 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
         val sentenceChanged = sentence != shownSentence
         shownSentence = sentence
         if (sentenceChanged) {
+            askOpen = false
             shownTranslation = null; shownHints = ""; shownAi = ""; aiView.text = ""
             shownShadow = ""; shadowView.text = ""
         }
@@ -298,7 +308,31 @@ class PanelView(context: Context, private val actions: Actions) : ScrollView(con
             }
         }
         aiView.visibility = if (shownAi.isEmpty()) View.GONE else View.VISIBLE
+        askWord = state.selectedWord
+        renderAsk()
     }
+
+    /** Perguntas prontas (com a palavra tocada) + "escrever/falar minha pergunta". */
+    private fun renderAsk() {
+        askBox.removeAllViews()
+        if (!askOpen || compact || shownSentence == null) { askBox.visibility = View.GONE; return }
+        askBox.visibility = View.VISIBLE
+        askBox.addView(context.label("Toque numa pergunta ou escreva a sua:", 12f, Color.parseColor("#9FB3C8")))
+        com.italo.legendatradutor.core.AiPrompts.quickQuestions(askWord).forEach { q ->
+            askBox.addView(context.smallButton(q) { askOpen = false; renderAsk(); actions.onAsk(q) }.apply {
+                background = roundedBackground(Color.parseColor("#2A2350"), context.dp(14).toFloat())
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(4) })
+        }
+        askBox.addView(context.smallButton("✍  Escrever ou falar minha pergunta") { askOpen = false; renderAsk(); actions.onAskCustom() },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(6) })
+    }
+
+    /** Perguntas mostradas agora (para testes). */
+    fun askOptionsForTest(): List<String> = if (askBox.visibility == View.VISIBLE)
+        (0 until askBox.childCount).mapNotNull { (askBox.getChildAt(it) as? Button)?.text?.toString() } else emptyList()
+
+    fun openAskForTest() { askOpen = true; renderAsk() }
 
     private fun renderBlocks(state: PanelState) {
         blocksBox.removeAllViews()

@@ -127,6 +127,8 @@ class TranslateTextActivity : Activity(), PanelView.Actions {
     }
 
     override fun onExpand() {}
+    override fun onAsk(question: String) { state.current()?.let { runAi("❓", AiPrompts.ask(it, state.selectedWord, question)) } }
+    override fun onAskCustom() { state.current()?.let { AskActivity.open(this, it, state.selectedWord) } }
     override fun onRewind() = finish()
     override fun onContinue() = finish()
     override fun onCycleLevel() {
