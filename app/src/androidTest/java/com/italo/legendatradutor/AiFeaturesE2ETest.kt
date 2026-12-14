@@ -37,7 +37,7 @@ class AiFeaturesE2ETest {
     private fun onMain(block: () -> Unit) = inst.runOnMainSync(block)
 
     private fun screenshot(name: String) {
-        val bmp = inst.uiAutomation.takeScreenshot() ?: return
+        val bmp = inst.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot() ?: return
         val dir = ctx.getExternalFilesDir("screens")!!.apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

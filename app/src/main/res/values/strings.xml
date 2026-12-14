@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Lê o texto da legenda que aparece na tela (inclusive em apps que bloqueiam a captura, como a Netflix) para o Legenda Tradutor traduzir. Nada sai do celular.</string>
+</resources>

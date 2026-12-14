@@ -27,6 +27,9 @@ import android.widget.TextView
 import android.widget.Toast
 import com.italo.legendatradutor.core.AiPrompts
 import com.italo.legendatradutor.core.AppMatcher
+import com.italo.legendatradutor.core.FrameCheck
+import com.italo.legendatradutor.core.SubtitleSelector
+import com.italo.legendatradutor.core.TextCleaner
 import com.italo.legendatradutor.core.HelpLevel
 import com.italo.legendatradutor.core.IntRect
 import com.italo.legendatradutor.core.OverlayMath
@@ -104,6 +107,9 @@ class OverlayService : Service(), PanelView.Actions {
 
     /** Para testes: o último resultado lido quando o painel abriu. */
     @Volatile var lastPanelReadNow = false
+        private set
+    /** De onde veio a última frase do painel: "tela" (OCR) ou "acessibilidade". Para testes e diagnóstico. */
+    @Volatile var lastSource = ""
         private set
     @Volatile var captureReady = false
         private set
@@ -317,21 +323,61 @@ class OverlayService : Service(), PanelView.Actions {
     private fun readForPanel() {
         val bmp = capture?.snapshot()
         if (bmp == null) {
-            showPanel(readNow = false, note = "Não consegui capturar a tela")
+            val acc = readByAccessibility()
+            if (acc != null) { history.add(acc); lastSource = "acessibilidade"; showPanel(true, null) }
+            else showPanel(readNow = false, note = "Não consegui capturar a tela")
             return
         }
         val landscape = bmp.width > bmp.height
         val zone = prefs.zone(landscape, bmp.width, bmp.height)
+        val black = isBlack(bmp)
         ocr.read(bmp) { reading ->
-            if (reading == null) { showPanel(false, "O OCR falhou"); return@read }
             val own = ownWindowRects(1f)
-            val result = OcrEngine.subtitle(reading, zone, own)
-            lastScreenBlocks = OcrEngine.screenBlocks(reading, own)
-            val readNow = result.sentence.isNotEmpty()
-            if (readNow && history.add(result.sentence)) { prefs.addStats(sentences = 1); sessionStore.add(result.sentence) }
-            Diagnostics.save(this, bmp, zone, reading.lines, result.selected, result.sentence)
-            showPanel(readNow, null)
+            val result = reading?.let { OcrEngine.subtitle(it, zone, own) }
+            lastScreenBlocks = reading?.let { OcrEngine.screenBlocks(it, own) } ?: emptyList()
+            var sentence = result?.sentence.orEmpty()
+            lastSource = "tela"
+            // Plano B: app protegido (tela preta) ou OCR não achou nada → tenta pela acessibilidade.
+            if (sentence.isEmpty()) {
+                readByAccessibility()?.let { sentence = it; lastSource = "acessibilidade" }
+            }
+            val readNow = sentence.isNotEmpty()
+            if (readNow && history.add(sentence)) { prefs.addStats(sentences = 1); sessionStore.add(sentence) }
+            if (reading != null) Diagnostics.save(this, bmp, zone, reading.lines, result?.selected.orEmpty(),
+                sentence + if (lastSource == "acessibilidade") "  (lida pela acessibilidade)" else "")
+            val note = when {
+                readNow -> null
+                black && !SubtitleAccessibilityService.isEnabled(this) ->
+                    "Este app bloqueia a captura (DRM). Ative “Ler por acessibilidade” na tela inicial."
+                black -> "App protegido: a acessibilidade também não achou a legenda. Tente as legendas instantâneas do celular."
+                reading == null -> "O OCR falhou"
+                else -> null
+            }
+            showPanel(readNow, note)
         }
+    }
+
+    /** Lê a legenda pelo texto da tela (acessibilidade). Null se o serviço estiver desligado ou não achar. */
+    private fun readByAccessibility(): String? {
+        val svc = SubtitleAccessibilityService.instance ?: return null
+        val (w, h) = screenSize()
+        val reading = svc.readNow()
+        val lines = OverlayMath.excludeOwnWindows(reading.lines, ownWindowRects(1f))
+        val selected = SubtitleSelector.select(lines, w, h, prefs.zone(w > h, w, h))
+        return TextCleaner.clean(selected.map { it.text }).ifEmpty { null }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun screenSize(): Pair<Int, Int> {
+        val dm = android.util.DisplayMetrics()
+        getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealMetrics(dm)
+        return dm.widthPixels to dm.heightPixels
+    }
+
+    private fun isBlack(bmp: Bitmap): Boolean {
+        val n = 40
+        val sample = IntArray(n * n) { i -> bmp.getPixel((i % n) * (bmp.width - 1) / (n - 1), (i / n) * (bmp.height - 1) / (n - 1)) }
+        return FrameCheck.isMostlyBlack(sample)
     }
 
     private fun showPanel(readNow: Boolean, note: String?) {
@@ -520,7 +566,8 @@ class OverlayService : Service(), PanelView.Actions {
     private fun onPlayerState(state: Int) {
         val now = SystemClock.elapsedRealtime()
         val userPaused = pauseDetector.onState(state, now)
-        if (userPaused && prefs.autoOpenOnPause && bubbleShownByApp && !panelOpen) {
+        val screenOn = getSystemService(android.os.PowerManager::class.java).isInteractive
+        if (userPaused && prefs.autoOpenOnPause && bubbleShownByApp && !panelOpen && screenOn) {
             openPanel(userPausedItself = true)
         } else if (state == PauseDetector.STATE_PLAYING && panelOpen && now > 0) {
             // Você deu play no próprio player: o painel some.
@@ -552,7 +599,18 @@ class OverlayService : Service(), PanelView.Actions {
             memoryInFlight = false
             if (reading == null || panelOpen) return@read
             val result = OcrEngine.subtitle(reading, prefs.zone(landscape, reading.width, reading.height), ownWindowRects(scale))
-            val sentence = result.sentence
+            var sentence = result.sentence
+            var top = result.selected.minOfOrNull { (it.top / scale).toInt() } ?: 0
+            var bottom = result.selected.maxOfOrNull { (it.bottom / scale).toInt() } ?: 0
+            if (sentence.isEmpty() && SubtitleAccessibilityService.instance != null) {
+                // App protegido: usa o texto da acessibilidade (posição: a da zona da legenda).
+                readByAccessibility()?.let {
+                    sentence = it
+                    val (w, h) = screenSize()
+                    val z = prefs.zone(w > h, w, h)
+                    top = (z.end * h).toInt() - dp(60); bottom = (z.end * h).toInt() - dp(20)
+                }
+            }
             if (sentence.isEmpty()) {
                 if (tired && ++emptyDualTicks >= 2) hideDual()
                 return@read
@@ -565,8 +623,6 @@ class OverlayService : Service(), PanelView.Actions {
                 // Tradução pronta antes do toque.
                 translator.translate(sentence) { t ->
                     if (tired && t != null && history.latest() == sentence && !panelOpen) {
-                        val top = (result.selected.minOf { it.top } / scale).toInt()
-                        val bottom = (result.selected.maxOf { it.bottom } / scale).toInt()
                         showDual(t, top, bottom)
                     }
                 }
@@ -643,7 +699,8 @@ class OverlayService : Service(), PanelView.Actions {
         bubble?.takeIf { it.visibility == View.VISIBLE }?.let {
             rects += IntRect(bubbleParams.x, bubbleParams.y, bubbleParams.x + it.width, bubbleParams.y + it.height)
         }
-        dual?.takeIf { it.visibility == View.VISIBLE && it.width > 0 }?.let {
+        // Mesmo escondida, a área da legenda dupla é ignorada: o último quadro pode ainda mostrá-la.
+        dual?.takeIf { it.width > 0 }?.let {
             val left = (resources.displayMetrics.widthPixels - it.width) / 2
             rects += IntRect(left, dualParams.y, left + it.width, dualParams.y + it.height)
         }

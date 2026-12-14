@@ -63,7 +63,7 @@ dependencies {
     // Tradução no próprio celular (baixa o modelo EN->PT uma vez, depois é offline)
     implementation("com.google.mlkit:translate:17.0.3")
     // IA no próprio celular (Gemma 4 E2B via LiteRT-LM), para explicar gírias e expressões
-    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")

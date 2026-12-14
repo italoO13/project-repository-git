@@ -95,6 +95,10 @@ class MainActivity : Activity() {
         permissionRow("Controlar o player", "Para voltar 5s e para “pausou, traduziu”. Ative “Legenda Tradutor” em Acesso a notificações.",
             { MediaControl.hasSessionAccess(this) },
             { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
+        permissionRow("Ler por acessibilidade (Netflix e apps protegidos)",
+            "Plano B quando o app bloqueia a captura: lê o texto da legenda. Ative “Legenda Tradutor (ler legenda)” em Acessibilidade > Apps instalados.",
+            { SubtitleAccessibilityService.isEnabled(this) },
+            { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         permissionRow("Microfone", "Para o 🎤 Repetir (treinar pronúncia) e responder falando na prática.",
             { checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
             { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) })

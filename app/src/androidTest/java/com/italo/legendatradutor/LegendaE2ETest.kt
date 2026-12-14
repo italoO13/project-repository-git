@@ -43,7 +43,7 @@ class LegendaE2ETest {
         private val pkg get() = ctx.packageName
 
         fun shell(cmd: String): String {
-            val pfd = inst.uiAutomation.executeShellCommand(cmd)
+            val pfd = inst.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd)
             return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().readText().also {
                 Log.i(TAG, "shell: $cmd -> ${it.trim()}")
             }
@@ -66,7 +66,7 @@ class LegendaE2ETest {
     }
 
     private fun screenshot(name: String): Bitmap? {
-        val bmp = inst.uiAutomation.takeScreenshot() ?: return null
+        val bmp = inst.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot() ?: return null
         val dir = File(ctx.getExternalFilesDir("screens"), "").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         Log.i(TAG, "screenshot $name")
@@ -107,7 +107,7 @@ class LegendaE2ETest {
     }
 
     private fun readSubtitleNow(landscape: Boolean): String {
-        val bmp = inst.uiAutomation.takeScreenshot()!!
+        val bmp = inst.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()!!
         val latch = CountDownLatch(1)
         var result = ""
         val ocr = OcrEngine()

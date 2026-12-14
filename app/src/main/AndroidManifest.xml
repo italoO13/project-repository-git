@@ -76,6 +76,17 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".SubtitleAccessibilityService"
+            android:exported="true"
+            android:label="Legenda Tradutor (ler legenda)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config" />
+        </service>
+
         <receiver android:name=".ReviewReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

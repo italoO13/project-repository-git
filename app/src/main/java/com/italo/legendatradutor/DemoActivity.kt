@@ -35,6 +35,8 @@ class DemoActivity : Activity() {
         const val EXTRA_START_MS = "start_ms"
         const val EXTRA_PAUSED = "paused"
         const val EXTRA_LANDSCAPE = "landscape"
+        /** Imita a Netflix: a tela sai preta na captura (FLAG_SECURE). */
+        const val EXTRA_SECURE = "secure"
         @Volatile var instance: DemoActivity? = null
             private set
     }
@@ -68,6 +70,9 @@ class DemoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra(EXTRA_SECURE, false)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
         if (intent.getBooleanExtra(EXTRA_LANDSCAPE, false)) {
             requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
