@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.WordInsightsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.303Z" hostname="runnervm5g69j" time="0.007">
+  <properties/>
+  <testcase name="reconhece forma flexionada de palavra comum" classname="com.italo.legendatradutor.core.WordInsightsTest" time="0.002"/>
+  <testcase name="encontra palavra salva mesmo flexionada" classname="com.italo.legendatradutor.core.WordInsightsTest" time="0.0"/>
+  <testcase name="linha da dica ao vivo" classname="com.italo.legendatradutor.core.WordInsightsTest" time="0.004"/>
+  <testcase name="ignora nome proprio no meio da frase" classname="com.italo.legendatradutor.core.WordInsightsTest" time="0.001"/>
+  <testcase name="aponta so palavras incomuns" classname="com.italo.legendatradutor.core.WordInsightsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

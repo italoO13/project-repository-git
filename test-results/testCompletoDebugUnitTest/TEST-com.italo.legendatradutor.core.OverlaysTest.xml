@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.OverlaysTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.174Z" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="mostra botao so nos apps da lista quando automatico" classname="com.italo.legendatradutor.core.OverlaysTest" time="0.001"/>
+  <testcase name="legenda dupla fica acima, ou abaixo se nao couber" classname="com.italo.legendatradutor.core.OverlaysTest" time="0.001"/>
+  <testcase name="botao gruda na borda mais proxima" classname="com.italo.legendatradutor.core.OverlaysTest" time="0.0"/>
+  <testcase name="legenda dupla respeita o deslocamento e nao sai da tela" classname="com.italo.legendatradutor.core.OverlaysTest" time="0.001"/>
+  <testcase name="recorte do quadro quadrado - em pe e deitado" classname="com.italo.legendatradutor.core.OverlaysTest" time="0.0"/>
+  <testcase name="nao le o texto das proprias janelas" classname="com.italo.legendatradutor.core.OverlaysTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.AdaptiveDifficultyTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:16.899Z" hostname="runnervm5g69j" time="0.099">
+  <properties/>
+  <testcase name="consultar de novo zera o aprendizado" classname="com.italo.legendatradutor.core.AdaptiveDifficultyTest" time="0.035"/>
+  <testcase name="codifica ida e volta" classname="com.italo.legendatradutor.core.AdaptiveDifficultyTest" time="0.038"/>
+  <testcase name="ja sei nunca mais e dica" classname="com.italo.legendatradutor.core.AdaptiveDifficultyTest" time="0.001"/>
+  <testcase name="hardWords adaptativo" classname="com.italo.legendatradutor.core.AdaptiveDifficultyTest" time="0.023"/>
+  <testcase name="palavra comum que voce consultou vira dica ate pegar" classname="com.italo.legendatradutor.core.AdaptiveDifficultyTest" time="0.001"/>
+  <testcase name="palavra rara e dica ate passar muitas vezes" classname="com.italo.legendatradutor.core.AdaptiveDifficultyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

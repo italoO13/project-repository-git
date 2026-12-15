@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.TextCleanerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.282Z" hostname="runnervm5g69j" time="0.0">
+  <properties/>
+  <testcase name="tira travessao de dialogo e notas musicais" classname="com.italo.legendatradutor.core.TextCleanerTest" time="0.0"/>
+  <testcase name="junta linhas e tira marcacoes" classname="com.italo.legendatradutor.core.TextCleanerTest" time="0.0"/>
+  <testcase name="corrige barra lida no lugar de I" classname="com.italo.legendatradutor.core.TextCleanerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

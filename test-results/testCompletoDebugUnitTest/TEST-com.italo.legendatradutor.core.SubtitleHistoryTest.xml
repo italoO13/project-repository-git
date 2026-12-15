@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.SubtitleHistoryTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.262Z" hostname="runnervm5g69j" time="0.006">
+  <properties/>
+  <testcase name="legenda aparecendo aos poucos fica com a versao completa" classname="com.italo.legendatradutor.core.SubtitleHistoryTest" time="0.005"/>
+  <testcase name="frases diferentes entram" classname="com.italo.legendatradutor.core.SubtitleHistoryTest" time="0.0"/>
+  <testcase name="nao repete a mesma frase lida com erro de OCR" classname="com.italo.legendatradutor.core.SubtitleHistoryTest" time="0.0"/>
+  <testcase name="guarda no maximo a capacidade, mais recente primeiro" classname="com.italo.legendatradutor.core.SubtitleHistoryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

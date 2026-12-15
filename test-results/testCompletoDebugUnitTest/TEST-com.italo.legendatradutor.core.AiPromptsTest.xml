@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.AiPromptsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.003Z" hostname="runnervm5g69j" time="0.016">
+  <properties/>
+  <testcase name="pedidos incluem o conteudo" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.007"/>
+  <testcase name="le exemplo novo" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.002"/>
+  <testcase name="le perguntas sem numero" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.003"/>
+  <testcase name="limpa resposta de uma frase" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.0"/>
+  <testcase name="le perguntas numeradas" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.001"/>
+  <testcase name="duvida livre leva frase palavra e pergunta" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.0"/>
+  <testcase name="perguntas prontas usam a palavra tocada" classname="com.italo.legendatradutor.core.AiPromptsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

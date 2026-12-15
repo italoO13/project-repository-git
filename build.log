@@ -1,0 +1,142 @@
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preCompletoDebugBuild UP-TO-DATE
+> Task :app:generateCompletoDebugBuildConfig
+> Task :app:generateCompletoDebugResValues
+> Task :app:checkCompletoDebugAarMetadata
+> Task :app:mapCompletoDebugSourceSetPaths
+> Task :app:generateCompletoDebugResources
+> Task :app:packageCompletoDebugResources
+> Task :app:mergeCompletoDebugResources
+> Task :app:createCompletoDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksCompletoDebug
+> Task :app:parseCompletoDebugLocalResources
+> Task :app:processCompletoDebugMainManifest
+> Task :app:processCompletoDebugManifest
+> Task :app:javaPreCompileCompletoDebug
+> Task :app:processCompletoDebugManifestForPackage
+> Task :app:preCompletoDebugUnitTestBuild UP-TO-DATE
+> Task :app:preLeveDebugBuild UP-TO-DATE
+> Task :app:javaPreCompileCompletoDebugUnitTest
+> Task :app:mergeLeveDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateLeveDebugBuildConfig
+> Task :app:checkLeveDebugAarMetadata
+> Task :app:generateLeveDebugResValues
+> Task :app:mapLeveDebugSourceSetPaths
+> Task :app:generateLeveDebugResources
+> Task :app:packageLeveDebugResources
+> Task :app:createLeveDebugCompatibleScreenManifests
+> Task :app:processCompletoDebugResources
+> Task :app:parseLeveDebugLocalResources
+> Task :app:extractDeepLinksLeveDebug
+> Task :app:mergeLeveDebugResources
+> Task :app:processLeveDebugMainManifest
+> Task :app:processLeveDebugManifest
+> Task :app:javaPreCompileLeveDebug
+> Task :app:mergeLeveDebugShaders
+> Task :app:compileLeveDebugShaders NO-SOURCE
+> Task :app:generateLeveDebugAssets UP-TO-DATE
+> Task :app:mergeLeveDebugAssets
+> Task :app:processLeveDebugManifestForPackage
+> Task :app:compressLeveDebugAssets
+> Task :app:processLeveDebugResources
+> Task :app:checkLeveDebugDuplicateClasses
+> Task :app:desugarLeveDebugFileDependencies
+> Task :app:compileCompletoDebugKotlin
+> Task :app:compileLeveDebugKotlin
+> Task :app:mergeExtDexLeveDebug
+
+> Task :app:compileCompletoDebugKotlin
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/AskActivity.kt:52:60 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/MainActivity.kt:57:16 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/MainActivity.kt:58:16 'var navigationBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/PanelView.kt:131:13 'lateinit' is unnecessary: definitely initialized in constructors.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/PanelView.kt:132:13 'lateinit' is unnecessary: definitely initialized in constructors.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/PanelView.kt:133:13 'lateinit' is unnecessary: definitely initialized in constructors.
+
+> Task :app:compileLeveDebugKotlin
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/AskActivity.kt:52:60 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/MainActivity.kt:57:16 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/MainActivity.kt:58:16 'var navigationBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/PanelView.kt:131:13 'lateinit' is unnecessary: definitely initialized in constructors.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/PanelView.kt:132:13 'lateinit' is unnecessary: definitely initialized in constructors.
+w: file:///home/runner/work/project-repository-git/project-repository-git/app/src/main/java/com/italo/legendatradutor/PanelView.kt:133:13 'lateinit' is unnecessary: definitely initialized in constructors.
+
+> Task :app:compileCompletoDebugJavaWithJavac
+> Task :app:bundleCompletoDebugClassesToCompileJar
+> Task :app:bundleCompletoDebugClassesToRuntimeJar
+> Task :app:processCompletoDebugJavaRes
+> Task :app:compileLeveDebugJavaWithJavac
+> Task :app:dexBuilderLeveDebug
+> Task :app:mergeLeveDebugGlobalSynthetics
+> Task :app:processLeveDebugJavaRes
+> Task :app:mergeLibDexLeveDebug
+> Task :app:mergeLeveDebugJniLibFolders
+> Task :app:mergeProjectDexLeveDebug
+> Task :app:validateSigningLeveDebug
+> Task :app:writeLeveDebugAppMetadata
+> Task :app:compileCompletoDebugUnitTestKotlin
+> Task :app:writeLeveDebugSigningConfigVersions
+> Task :app:compileCompletoDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processCompletoDebugUnitTestJavaRes
+> Task :app:mergeLeveDebugNativeLibs
+> Task :app:mergeLeveDebugJavaResource
+> Task :app:testCompletoDebugUnitTest
+> Task :app:mergeCompletoDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergeCompletoDebugShaders
+> Task :app:compileCompletoDebugShaders NO-SOURCE
+> Task :app:generateCompletoDebugAssets UP-TO-DATE
+> Task :app:mergeCompletoDebugAssets
+> Task :app:desugarCompletoDebugFileDependencies
+> Task :app:compressCompletoDebugAssets
+
+> Task :app:stripLeveDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: liblitertlm_jni.so, libmlkit_google_ocr_pipeline.so, libtranslate_jni.so. Run with --info option to learn more.
+
+> Task :app:dexBuilderCompletoDebug
+> Task :app:mergeCompletoDebugGlobalSynthetics
+> Task :app:checkCompletoDebugDuplicateClasses
+> Task :app:mergeCompletoDebugJniLibFolders
+> Task :app:mergeLibDexCompletoDebug
+> Task :app:mergeCompletoDebugJavaResource
+> Task :app:mergeProjectDexCompletoDebug
+> Task :app:validateSigningCompletoDebug
+> Task :app:writeCompletoDebugAppMetadata
+> Task :app:writeCompletoDebugSigningConfigVersions
+> Task :app:mergeCompletoDebugNativeLibs
+> Task :app:packageLeveDebug
+> Task :app:createLeveDebugApkListingFileRedirect
+> Task :app:assembleLeveDebug
+
+> Task :app:stripCompletoDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: liblitertlm_jni.so, libmlkit_google_ocr_pipeline.so, libtranslate_jni.so. Run with --info option to learn more.
+
+> Task :app:mergeExtDexCompletoDebug
+> Task :app:packageCompletoDebug
+> Task :app:createCompletoDebugApkListingFileRedirect
+> Task :app:assembleCompletoDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797294533651.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/project-repository-git/project-repository-git/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 36s
+80 actionable tasks: 80 executed

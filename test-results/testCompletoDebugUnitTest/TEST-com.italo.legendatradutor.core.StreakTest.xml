@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.StreakTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.259Z" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="buraco ontem zera" classname="com.italo.legendatradutor.core.StreakTest" time="0.0"/>
+  <testcase name="hoje ainda nao bateu - nao quebra a sequencia" classname="com.italo.legendatradutor.core.StreakTest" time="0.001"/>
+  <testcase name="conta dias seguidos" classname="com.italo.legendatradutor.core.StreakTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

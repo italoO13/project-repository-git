@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.CaptionLookTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.039Z" hostname="runnervm5g69j" time="0.022">
+  <properties/>
+  <testcase name="botoes do player nao sao legenda" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.004"/>
+  <testcase name="legenda tem nota maior que a linha do tempo e capitulo" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.001"/>
+  <testcase name="youtube pausado em pe - escolhe a legenda e nao o capitulo" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.011"/>
+  <testcase name="deitado com controles - legenda no meio e capitulo embaixo" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.002"/>
+  <testcase name="tira o relogio do texto" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.0"/>
+  <testcase name="menus da netflix em portugues nao sao legenda" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.002"/>
+  <testcase name="pilulaDeCapituloComSetaComumNaoEhLegenda" classname="com.italo.legendatradutor.core.CaptionLookTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

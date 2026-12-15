@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.SubtitleSelectorTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.272Z" hostname="runnervm5g69j" time="0.006">
+  <properties/>
+  <testcase name="zona em pe tambem funciona em tela 16 por 9" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.001"/>
+  <testcase name="youtube deitado - pega a legenda de duas linhas e ignora o relogio" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.001"/>
+  <testcase name="ignora botoes nas bordas da tela" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.0"/>
+  <testcase name="zona em pe calculada pelo formato da tela exclui o titulo abaixo do video" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.001"/>
+  <testcase name="sem legenda devolve lista vazia" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.0"/>
+  <testcase name="youtube em pe - pega a legenda dentro do video e ignora titulo e comentarios" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.001"/>
+  <testcase name="dois blocos separados - fica com o mais baixo" classname="com.italo.legendatradutor.core.SubtitleSelectorTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

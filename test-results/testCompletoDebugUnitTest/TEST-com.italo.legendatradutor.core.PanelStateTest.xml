@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.PanelStateTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.179Z" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="dica ao vivo abre o painel em duas etapas" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.002"/>
+  <testcase name="seleciona e desseleciona palavra" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.0"/>
+  <testcase name="texto da tela e volta para legendas" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.001"/>
+  <testcase name="memoria vazia nao quebra" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.0"/>
+  <testcase name="navega entre frases e marca quando veio da memoria" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.0"/>
+  <testcase name="dica em duas etapas" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.0"/>
+  <testcase name="nivel cheio e cansado mostram tudo de cara" classname="com.italo.legendatradutor.core.PanelStateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

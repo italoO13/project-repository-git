@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.FalseCognatesTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.069Z" hostname="runnervm5g69j" time="0.012">
+  <properties/>
+  <testcase name="acha falsos amigos inclusive flexionados" classname="com.italo.legendatradutor.core.FalseCognatesTest" time="0.009"/>
+  <testcase name="frase sem falso amigo" classname="com.italo.legendatradutor.core.FalseCognatesTest" time="0.0"/>
+  <testcase name="lista nao tem palavra repetida" classname="com.italo.legendatradutor.core.FalseCognatesTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

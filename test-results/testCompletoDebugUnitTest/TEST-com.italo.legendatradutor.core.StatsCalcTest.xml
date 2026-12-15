@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.StatsCalcTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.219Z" hostname="runnervm5g69j" time="0.037">
+  <properties/>
+  <testcase name="soma no dia e codifica ida e volta" classname="com.italo.legendatradutor.core.StatsCalcTest" time="0.015"/>
+  <testcase name="resumo da semana e porcentagem entendida" classname="com.italo.legendatradutor.core.StatsCalcTest" time="0.0"/>
+  <testcase name="guarda so os ultimos dias" classname="com.italo.legendatradutor.core.StatsCalcTest" time="0.019"/>
+  <testcase name="sem frases nao inventa porcentagem" classname="com.italo.legendatradutor.core.StatsCalcTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

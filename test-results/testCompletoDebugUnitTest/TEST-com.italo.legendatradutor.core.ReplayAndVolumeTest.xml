@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.ReplayAndVolumeTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.189Z" hostname="runnervm5g69j" time="0.006">
+  <properties/>
+  <testcase name="nao passa do zero" classname="com.italo.legendatradutor.core.ReplayAndVolumeTest" time="0.003"/>
+  <testcase name="repeticao de tecla segurada dispara uma vez so" classname="com.italo.legendatradutor.core.ReplayAndVolumeTest" time="0.001"/>
+  <testcase name="sem saber volta 5 s" classname="com.italo.legendatradutor.core.ReplayAndVolumeTest" time="0.0"/>
+  <testcase name="volta ao comeco da frase quando sabe" classname="com.italo.legendatradutor.core.ReplayAndVolumeTest" time="0.0"/>
+  <testcase name="segurar volume traduz e toque curto abaixa" classname="com.italo.legendatradutor.core.ReplayAndVolumeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

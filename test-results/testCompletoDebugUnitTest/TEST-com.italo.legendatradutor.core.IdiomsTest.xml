@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.italo.legendatradutor.core.IdiomsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-15T00:31:17.118Z" hostname="runnervm5g69j" time="0.05">
+  <properties/>
+  <testcase name="expressoes do demo" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.024"/>
+  <testcase name="prefere a expressao mais longa" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.005"/>
+  <testcase name="lista sem repeticao" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.0"/>
+  <testcase name="phrasal verb no passado irregular e regular" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.009"/>
+  <testcase name="frase sem expressao" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.002"/>
+  <testcase name="lacuna someone" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.003"/>
+  <testcase name="expressoes que o tradutor erra" classname="com.italo.legendatradutor.core.IdiomsTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
