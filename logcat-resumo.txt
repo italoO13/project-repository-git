@@ -1,0 +1,253 @@
+12-15 00:34:57.829  2592  2592 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-15 00:34:57.836  2592  2592 I AndroidRuntime: Using default boot image
+12-15 00:34:57.836  2592  2592 I AndroidRuntime: Leaving lock profiling enabled
+12-15 00:34:57.933  2592  2592 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-15 00:35:02.676  2692  3053 W legendatradutor: Verification of void com.italo.legendatradutor.LegendaE2ETest.t02_ocrLeLegendaComCelularDeitado() took 104.577ms (764.98 bytecodes/s) (2984B approximate peak alloc)
+12-15 00:35:02.977  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:35:03.304  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:35:03.408  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:35:03.443  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:35:03.478  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:35:03.507  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:35:03.583  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:35:03.664  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:35:03.693  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:35:03.718  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:35:28.577  2692  2692 I Legenda : painel: fonte=tela frase='Actually, I was just pretending to be calm.' tentativa=1 quadro=720x1600 linhas=12:35@35 | II 0:51@99 | CC@114 | Actually, I was just pretending to be calm.@370 | 0:51 / 17:42 The year of experiments@451 | Vídeo de demonstração Legenda Tradutor@531 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@606 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:35:29.182  2692  3053 I LegendaE2E: frase lida: Actually, I was just pretending to be calm.
+12-15 00:35:34.008  2692  3053 I LegendaE2E: perguntas prontas: [Por que “pretending” foi usado aqui?, Quando usar “pretending”?, Mais exemplos com “pretending”, Como se pronuncia “pretending”?, ✍  Escrever ou falar minha pergunta]
+12-15 00:35:42.673  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:35:42.739  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:35:42.901  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:35:43.014  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:35:43.227  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:35:43.269  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:35:43.550  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:35:43.580  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:35:43.607  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:35:43.628  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:35:49.947  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:35:50.010  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:35:50.196  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:35:50.231  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:35:50.251  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:35:50.272  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:35:50.299  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:35:50.322  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:35:50.392  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:35:50.455  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:35:54.833  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:35:54.906  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:35:54.935  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:35:54.951  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:35:54.968  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:35:54.999  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:35:55.018  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:35:55.072  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:35:55.131  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:35:55.237  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:35:57.013  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:35:57.039  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:35:57.059  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:35:57.080  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:35:57.096  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:35:57.118  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:35:57.131  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:35:57.150  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:35:57.172  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:35:57.194  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:36:16.423  2692  2692 I Legenda : painel: fonte=tela frase='She figured out the answer on her own.' tentativa=1 quadro=720x1600 linhas=12:36@35 | II 0:27@99 | She figured out the answer on her own.@374 | 0:27 /17:42@447 | CC@114 | The year of experiments >@451 | Vídeo de demonstração Legenda Tradutor@531 | EN@527 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:36:17.081  2692  3053 I LegendaE2E: áudio: pausou em 'She figured out the answer on her own.', leu 'She figured out the answer on her own.' (fonte tela)
+12-15 00:36:22.450  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:36:22.497  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:36:22.544  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:36:22.589  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:36:22.640  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:36:22.668  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:36:22.687  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:36:22.719  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:36:22.740  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:36:22.763  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:36:34.112  2692  2692 I Legenda : painel: fonte=tela frase='Hang in there, it's going to get easier.' tentativa=1 quadro=720x1600 linhas=12:36@35 | 0:05@101 | Hang in there, it's going to get easier.@429 | Vídeo de demonstração Legenda Tradutor@531 | EN@527 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:36:34.593  2692  3053 I LegendaE2E: volta automática em 4000ms
+12-15 00:36:45.148  2692  2692 W Legenda : memória: leitura sem resposta, liberando
+12-15 00:36:51.054  2692  2692 I Legenda : painel: fonte=tela frase='Hang in there, it's going to get easier.' tentativa=1 quadro=720x1600 linhas=12:36@35 | 0:06@102 | Hang in there, it's going to get easier.@430 | Vídeo de demonstração Legenda Tradutor@531 | EN@527 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@606 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:37:03.085  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:37:03.116  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:37:03.134  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:37:03.147  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:37:03.163  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:37:03.182  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:37:03.193  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:37:03.209  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:37:03.222  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:37:03.244  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:37:11.927  2692  2692 I Legenda : painel: fonte=tela frase='I've been meaning to tell you something.' tentativa=1 quadro=720x1600 linhas=12:37@35 | 0:35@101 | I've been meaning to tell you something.@428 | Vídeo de demonstração · Legenda Tradutor@534 | EN@527 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@606 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:37:14.224  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:37:14.249  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:37:14.356  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:37:14.432  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:37:14.547  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:37:14.570  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:37:14.587  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:37:14.614  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:37:14.636  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:37:14.650  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:37:24.807  2692  2692 I Legenda : memória: nova frase='I'm running late, can you cover for me?' nível=FULL
+12-15 00:37:28.433  2692  2692 I Legenda : painel: fonte=tela frase='That movie was way better than I expected.' tentativa=1 quadro=1600x720 linhas=EN@527 | 12:37@13 | ► 0:17@60 | That movie was way better than I expected.@584
+12-15 00:37:29.446  2692  3053 I LegendaE2E: deitado: esperado=That movie was way better than I expected. lido=That movie was way better than I expected.
+12-15 00:37:29.447  2692  3053 I LegendaE2E: deitado: cartão=IntRect(left=456, top=15, right=1944, bottom=388) legenda começa em 806
+12-15 00:37:30.413  2692  3053 I LegendaE2E: deitado: painel completo=IntRect(left=1296, top=0, right=2400, bottom=654) largura=2272
+12-15 00:37:32.592  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:37:32.695  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:37:32.739  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:37:32.834  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:37:32.909  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:37:32.961  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:37:33.067  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:37:33.082  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:37:33.097  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:37:33.121  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:37:34.622  2692  3053 I TestRunner: started: t01_ocrLeLegendaComCelularEmPe(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:36.978  2692  3053 I LegendaE2E: screenshot 01_demo_em_pe
+12-15 00:37:42.043  2692  2692 I LegendaE2E: OCR linhas: 12:37 A@48 | I 0:01@150 | I didn't think it would work, but I kept going.@639 | Videg de demonstração · Legenda Tradutor@800 | Funciona como um vídeo do YouTube: toque no botão EN para@869 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@908 | traduziu" ligado, a tradução abre sozinha).@944
+12-15 00:37:42.044  2692  3053 I LegendaE2E: comparando 'I didn't think it would work, but I kept going.' x 'I didn't think it would work, but I kept going.' = 1.0
+12-15 00:37:42.045  2692  3053 I TestRunner: finished: t01_ocrLeLegendaComCelularEmPe(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:43.083  2692  3053 I TestRunner: started: t02_ocrLeLegendaComCelularDeitado(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:47.367  2692  3053 I LegendaE2E: screenshot 02_demo_deitado
+12-15 00:37:52.324  2692  2692 I LegendaE2E: OCR linhas: EN@791 | 12:37 P@16 | 0:18@88 | That movie was way better than I expected.@876
+12-15 00:37:52.326  2692  3053 I LegendaE2E: comparando 'That movie was way better than I expected.' x 'That movie was way better than I expected.' = 1.0
+12-15 00:37:53.831  2692  3053 I TestRunner: finished: t02_ocrLeLegendaComCelularDeitado(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:54.053  2692  3053 I TestRunner: started: t03_tradutorOfflineFunciona(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:54.591  2692  3053 I LegendaE2E: tradução: Pendure lá, vai ficar mais fácil.
+12-15 00:37:54.609  2692  3053 I TestRunner: finished: t03_tradutorOfflineFunciona(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:54.727  2692  3053 I TestRunner: started: t04_fluxoCompleto(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:37:58.790  2692  3053 I LegendaE2E: screenshot 10_demo_tocando_com_botao
+12-15 00:38:00.908  2692  2692 I Legenda : memória: nova frase='I didn't think it would work, but I kept going.' nível=HINTS_FIRST
+12-15 00:38:05.510  2692  2692 I Legenda : painel: fonte=tela frase='Hang in there, it's going to get easier.' tentativa=1 quadro=720x1600 linhas=12:38 F@33 | 0:05@102 | Hang in there, it's going to get easier.@430 | Video de demonstração Legenda Tradutor@530 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:38:05.676  2692  3053 I LegendaE2E: comparando 'Hang in there, it's going to get easier.' x 'Hang in there, it's going to get easier.' = 1.0
+12-15 00:38:05.691  2692  3053 I LegendaE2E: expressões no painel: [hang in there]
+12-15 00:38:06.092  2692  3053 I LegendaE2E: cartão: IntRect(left=0, top=755, right=1080, bottom=1173) vídeo termina em 735
+12-15 00:38:06.093  2692  3053 I LegendaE2E: dicas: hang → pendurar   easier → mais fácil
+12-15 00:38:06.206  2692  3053 I LegendaE2E: screenshot 11_painel_dicas
+12-15 00:38:06.848  2692  3053 I LegendaE2E: screenshot 11b_painel_completo_em_pe
+12-15 00:38:06.879  2692  3053 I LegendaE2E: tradução: Pendure lá, vai ficar mais fácil.
+12-15 00:38:07.036  2692  3053 I LegendaE2E: screenshot 12_painel_frase_traduzida
+12-15 00:38:07.163  2692  3053 I LegendaE2E: origem da palavra: 'Vídeo de demonstração'
+12-15 00:38:07.670  2692  3053 I LegendaE2E: screenshot 13_palavra_salva
+12-15 00:38:07.732  2692  3053 I LegendaE2E: blocos: [Hang in there, it's going to get easier., Video de demonstração Legenda Tradutor, Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com "pausou, traduziu" ligado, a tradução abre sozinha).]
+12-15 00:38:08.708  2692  3053 I LegendaE2E: screenshot 14_texto_da_tela
+12-15 00:38:20.724  2692  2692 I Legenda : painel: fonte=tela frase='We should catch up sometime next week.' tentativa=1 quadro=720x1600 linhas=12:38@35 | ► 0:11@103 | We should catch up sometime next week.@428 | Video de demonstração · Legenda Tradutor@533 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:38:21.231  2692  3053 I LegendaE2E: ⟲ frase: 11900 -> 7100
+12-15 00:38:25.219  2692  2692 I Legenda : memória: nova frase='Hang in there, it's going to get easier.' nível=HINTS_FIRST
+12-15 00:38:28.981  2692  2692 I Legenda : memória: nova frase='We should catch up sometime next week.' nível=HINTS_FIRST
+12-15 00:38:33.307  2692  2692 I Legenda : painel: fonte=memória frase='We should catch up sometime next week.' tentativa=1 quadro=720x1600 linhas=12:38@35 | ► 0:11@103 | We should catch up sometime next week.@428 | Video dế 9,onstração Legenda Tradutor@529 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@630
+12-15 00:38:33.630  2692  3053 I LegendaE2E: screenshot 15_pausou_traduziu
+12-15 00:38:33.630  2692  3053 I LegendaE2E: pausou: fonte=memória leu=We should catch up sometime next week.
+12-15 00:38:33.631  2692  3053 I LegendaE2E: comparando 'We should catch up sometime next week.' x 'We should catch up sometime next week.' = 1.0
+12-15 00:38:40.974  2692  2692 I Legenda : memória: nova frase='I'm running late, can you cover for me?' nível=HINTS_FIRST
+12-15 00:38:44.786  2692  2692 I Legenda : acessibilidade: serviço desligado
+12-15 00:38:44.786  2692  2692 I Legenda : painel: fonte=tela frase='' tentativa=1 quadro=720x1600 linhas=12:38 F@33 | ► 0:17@102 | Video de demonstração Legenda Tradutor@530 | Funciona como um vídeo do YouTube: toque no botão EN para@579 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:38:49.501  2692  2692 I Legenda : acessibilidade: serviço desligado
+12-15 00:38:49.502  2692  2692 I Legenda : painel: fonte=tela frase='' tentativa=2 quadro=720x1600 linhas=12:38@35 | I 0:17@101 | 0:17 / 17:42@452 | The year of experiments >@451 | CC@114 | de demonstração Legenda Tradutor@533 | Funciona como um vídeo do YouTube: toque no botão EN para@578 | pausar e traduzir, ou toque no vídeo para pausar (com "pausou,@605 | traduziu" ligado, a tradução abre sozinha).@632
+12-15 00:38:49.660  2692  3053 I LegendaE2E: memória: [I'm running late, can you cover for me?, We should catch up sometime next week., Hang in there, it's going to get easier., We should catch up sometime next week., Hang in there, it's going to get easier., I didn't think it would work, but I kept going., That movie was way better than I expected., I'm running late, can you cover for me?, I've been meaning to tell you something., Hang in there, it's going to get easier.]
+12-15 00:38:49.911  2692  3053 I LegendaE2E: screenshot 16_frase_anterior
+12-15 00:38:54.720  2692  2692 V Legenda : memória: 'That movie was way better than I expected.'
+12-15 00:38:54.722  2692  2692 I Legenda : memória: nova frase='That movie was way better than I expected.' nível=TIRED
+12-15 00:38:55.446  2692  3053 I LegendaE2E: screenshot 17_legenda_dupla
+12-15 00:38:55.447  2692  3053 I LegendaE2E: legenda dupla: Esse filme foi muito melhor do que eu esperava.
+12-15 00:40:58.671  2692  3053 I LegendaE2E: screenshot FAIL_legenda_dupla_da_frase_atual
+12-15 00:40:58.673  2692  3053 I LegendaE2E: estado do serviço: panelOpen=false opening=false memoryInFlight=false bubble=true nível=TIRED tocando=true dual='Esse filme foi muito melhor do que eu esperava.' dualVisível=false watcher=true memória=[That movie was way better than I expected., I'm running late, can you cover for me?, We should catch up sometime next week.] últimaLeitura=123952ms demo=He was struggling, but he never complained. tocando=true
+12-15 00:40:58.673  2692  3053 E TestRunner: failed: t04_fluxoCompleto(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:40:58.674  2692  3053 E TestRunner: 	at com.italo.legendatradutor.LegendaE2ETest.waitUntil(LegendaE2ETest.kt:116)
+12-15 00:40:58.674  2692  3053 E TestRunner: 	at com.italo.legendatradutor.LegendaE2ETest.t04_fluxoCompleto(LegendaE2ETest.kt:360)
+12-15 00:40:58.676  2692  3053 I TestRunner: finished: t04_fluxoCompleto(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:00.601  2692  3053 I TestRunner: started: t05_revisaoPelaNotificacao(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:03.337  2692  3053 I LegendaE2E: screenshot 20_notificacao_revisao
+12-15 00:41:03.937  2692  3053 I TestRunner: finished: t05_revisaoPelaNotificacao(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:03.938  2692  3053 I TestRunner: started: t06_telasAbremSemErro(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:06.077  2692  3053 I LegendaE2E: screenshot 30_tela_inicial
+12-15 00:41:08.176  2692  3053 I LegendaE2E: screenshot 31_vocabulario
+12-15 00:41:10.319  2692  3053 I LegendaE2E: screenshot 32_revisao
+12-15 00:41:12.560  2692  3053 I LegendaE2E: screenshot 33_diagnostico
+12-15 00:41:12.560  2692  3053 I TestRunner: finished: t06_telasAbremSemErro(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:13.482  2692  3053 I TestRunner: started: t07_desligar(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:14.213  2692  3053 I TestRunner: finished: t07_desligar(com.italo.legendatradutor.LegendaE2ETest)
+12-15 00:41:14.228  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:41:14.237  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:41:14.247  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:41:14.257  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:41:14.264  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:41:14.272  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:41:14.279  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:41:14.287  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:41:14.298  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:41:14.305  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:41:15.842  2692  3053 I LegendaE2E: shell: settings put secure enabled_accessibility_services com.italo.legendatradutor/com.italo.legendatradutor.SubtitleAccessibilityService -> 
+12-15 00:41:15.860  2692  3053 I LegendaE2E: shell: settings put secure accessibility_enabled 1 -> 
+12-15 00:41:19.780  2692  3053 I LegendaE2E: acessibilidade vê: apps=[com.android.systemui, com.italo.legendatradutor] linhas=12:41@1 | Legenda Tradutor notification:@1 | Android System notification:@1 | Casting@35 | Wifi signal full.@44 | Phone signal full.@35 | Battery charging, 100 percent.@1 | EN@736 | 🎬@128 | ▶ 0:10@128 | We should catch up sometime next week.@624 | Vídeo de demonstração · Legenda Tradutor@750 | Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).@857
+12-15 00:41:19.851  2692  2692 I Legenda : acessibilidade: apps=[com.android.systemui, com.italo.legendatradutor] linhas=12:41@1 | Legenda Tradutor notification:@1 | Android System notification:@1 | Casting@35 | Wifi signal full.@44 | Phone signal full.@35 | Battery charging, 100 percent.@1 | …@736 | 🎬@128 | ▶ 0:10@128 | We should catch up sometime next week.@624 | Vídeo de demonstração · Legenda Tradutor@750 | Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).@857 legendas=[]
+12-15 00:41:22.749  2692  2692 I Legenda : painel: fonte=acessibilidade frase='We should catch up sometime next week.' tentativa=1 quadro=720x1600 linhas=12:41 P@33 | EN@527
+12-15 00:41:23.083  2692  3053 I LegendaE2E: netflix: esperado=We should catch up sometime next week. lido=We should catch up sometime next week.
+12-15 00:41:25.265  2692  2692 I Legenda : acessibilidade: apps=[com.android.systemui, com.italo.legendatradutor] linhas=12:41@1 | Legenda Tradutor notification:@1 | Android System notification:@1 | Casting@35 | Wifi signal full.@44 | Phone signal full.@35 | Battery charging, 100 percent.@1 | …@736 | 🎬@128 | ▶ 0:07@128 | Hang in there, it's going to get easier.@624 | Vídeo de demonstração · Legenda Tradutor@750 | Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).@857 legendas=[]
+12-15 00:41:26.369  2692  2692 I Legenda : acessibilidade: apps=[com.android.systemui, com.italo.legendatradutor] linhas=12:41@1 | Legenda Tradutor notification:@1 | Android System notification:@1 | Casting@35 | Wifi signal full.@44 | Phone signal full.@35 | Battery charging, 100 percent.@1 | …@736 | 🎬@128 | CC@154 | ▶@353 | 0:07 / 17:42@666 | The year of experiments  ›@656 | ⏸ 0:07@128 | Hang in there, it's going to get easier.@540 | Vídeo de demonstração · Legenda Tradutor@750 | Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).@857 legendas=[]
+12-15 00:41:26.377  2692  2692 I Legenda : memória: nova frase='Hang in there, it's going to get easier.' nível=FULL
+12-15 00:41:29.314  2692  2692 I Legenda : painel: fonte=acessibilidade frase='Hang in there, it's going to get easier.' tentativa=1 quadro=720x1600 linhas=12:41 P@33 | EN@527
+12-15 00:41:32.636  2692  2692 I Legenda : acessibilidade: apps=[com.android.systemui, com.italo.legendatradutor] linhas=12:41@1 | Legenda Tradutor notification:@1 | Android System notification:@1 | Casting@35 | Wifi signal full.@44 | Phone signal full.@35 | Battery charging, 100 percent.@1 | …@736 | 🎬@128 | ▶ 0:10@128 | We should catch up sometime next week.@624 | Vídeo de demonstração · Legenda Tradutor@750 | Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).@857 legendas=[]
+12-15 00:41:33.460  2692  2692 I Legenda : acessibilidade: apps=[com.android.systemui, com.italo.legendatradutor] linhas=12:41@1 | Legenda Tradutor notification:@1 | Android System notification:@1 | Casting@35 | Wifi signal full.@44 | Phone signal full.@35 | Battery charging, 100 percent.@1 | …@736 | 🎬@128 | CC@154 | ▶@353 | 0:10 / 17:42@666 | The year of experiments  ›@656 | ⏸ 0:10@128 | We should catch up sometime next week.@540 | Vídeo de demonstração · Legenda Tradutor@750 | Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).@857 legendas=[]
+12-15 00:41:33.469  2692  2692 I Legenda : memória: nova frase='We should catch up sometime next week.' nível=FULL
+12-15 00:41:36.592  2692  2692 I Legenda : painel: fonte=acessibilidade frase='We should catch up sometime next week.' tentativa=1 quadro=720x1600 linhas=12:41 P@33 | EN@527
+12-15 00:41:37.903  2692  3053 I LegendaE2E: shell: settings delete secure enabled_accessibility_services -> Deleted 1 rows
+12-15 00:41:39.556  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:41:39.818  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:41:39.890  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:41:39.916  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:41:39.955  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:41:39.987  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:41:40.008  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:41:40.032  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:41:40.060  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:41:40.085  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:41:41.605  2692  3053 I LegendaE2E: sequência=0 hoje=3
+12-15 00:41:42.159  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:41:42.168  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:41:42.176  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:41:42.183  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:41:42.191  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:41:42.198  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:41:42.204  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:41:42.212  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:41:42.219  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:41:42.226  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:41:46.863  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:41:46.898  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:41:46.916  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:41:46.933  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:41:46.953  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:41:46.966  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:41:46.978  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:41:46.994  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:41:47.003  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:41:47.011  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:41:48.513  2692  3053 I LegendaE2E: widget: struggle = lutar, ter dificuldade
+12-15 00:41:48.525  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:41:48.533  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:41:48.542  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:41:48.550  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:41:48.558  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:41:48.566  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:41:48.572  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:41:48.580  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:41:48.588  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:41:48.596  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:41:54.132  2692  3053 I LegendaE2E: shell: settings put global hide_error_dialogs 1 -> 
+12-15 00:41:54.249  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor SYSTEM_ALERT_WINDOW allow -> 
+12-15 00:41:54.331  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor PROJECT_MEDIA allow -> 
+12-15 00:41:54.413  2692  3053 I LegendaE2E: shell: appops set com.italo.legendatradutor GET_USAGE_STATS allow -> 
+12-15 00:41:54.431  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.POST_NOTIFICATIONS -> 
+12-15 00:41:54.479  2692  3053 I LegendaE2E: shell: pm grant com.italo.legendatradutor android.permission.RECORD_AUDIO -> 
+12-15 00:41:54.489  2692  3053 I LegendaE2E: shell: cmd notification allow_listener com.italo.legendatradutor/com.italo.legendatradutor.MediaListenerService -> 
+12-15 00:41:54.502  2692  3053 I LegendaE2E: shell: settings put global window_animation_scale 0 -> 
+12-15 00:41:54.514  2692  3053 I LegendaE2E: shell: settings put global transition_animation_scale 0 -> 
+12-15 00:41:54.525  2692  3053 I LegendaE2E: shell: settings put global animator_duration_scale 0 -> 
+12-15 00:42:00.178  2592  2592 I AndroidRuntime: VM exiting with result code 0.

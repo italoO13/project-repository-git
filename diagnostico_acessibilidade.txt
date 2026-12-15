@@ -1,0 +1,22 @@
+Leitura pela acessibilidade (plano B para Netflix e apps protegidos)
+Apps na tela: com.android.systemui, com.italo.legendatradutor
+Frase escolhida: We should catch up sometime next week.
+Legenda instantânea do sistema: (nenhuma)
+
+Textos encontrados:
+· 12:41  [y=1..128]
+· Legenda Tradutor notification:  [y=1..128]
+· Android System notification:  [y=1..128]
+· Casting  [y=35..93]
+· Wifi signal full.  [y=44..83]
+· Phone signal full.  [y=35..93]
+· Battery charging, 100 percent.  [y=1..128]
+· 🎬  [y=128..735]
+· CC  [y=154..213]
+· ▶  [y=353..510]
+· 0:10 / 17:42  [y=666..715]
+· The year of experiments  ›  [y=656..725]
+· ⏸ 0:10  [y=128..207]
+· We should catch up sometime next week.  [y=540..615]
+· Vídeo de demonstração · Legenda Tradutor  [y=750..857]
+· Funciona como um vídeo do YouTube: toque no botão EN para pausar e traduzir, ou toque no vídeo para pausar (com “pausou, traduziu” ligado, a tradução abre sozinha).  [y=857..984]

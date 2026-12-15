@@ -1,0 +1,9 @@
+Tela: 720x1600
+Zona da legenda: 2% a 28% da altura
+
+Frase escolhida:
+We should catch up sometime next week.  (lida pela acessibilidade)
+
+Tudo que o OCR leu (verde = escolhido):
+· 12:41 P  [y=33..56]
+· EN  [y=527..546]
